@@ -12,3 +12,6 @@ npm-debug.log*
 
 # Yarn 4: machine-specific install cache
 .yarn/install-state.gz
+
+# Local Netlify folder
+.netlify

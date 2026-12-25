@@ -1,6 +1,6 @@
 // ============================================================
 // Single source of truth. Two faces × two locales.
-// No rates anywhere. Availability badge is off for now (see docs/facts.md).
+// No rates anywhere. The availability badge says only that, never pricing (see docs/facts.md).
 // ============================================================
 
 export type Locale = 'en' | 'ru';
@@ -155,6 +155,7 @@ export const CONTENT: Record<Face, Record<Locale, FaceLocale>> = {
         { yr: '2023–24', t: '<b>Co-founded</b> a product with a strong focus on accessibility. The whole technical side was mine.' },
         { yr: 'now', t: '<b>AI</b> — LLM features in production and development with coding agents, which I also bring to the team. Working on my own products in parallel.' },
       ],
+      avail: 'Open for projects',
       processHead: 'HOW I WORK <span>/ what it looks like from your side</span>',
       process: [
         { h: 'First — what is actually needed', p: 'A task usually comes as “we want roughly this, and it should work well”. I go through it with you first: real scenarios, what counts as done. In nearly twenty years of consulting, first at Accenture and then at Ideaport Riga, I have worked across different industries: telecom, insurance, industrial equipment, smart home, construction. Getting into a new domain takes me weeks, not months.' },
@@ -188,6 +189,7 @@ export const CONTENT: Record<Face, Record<Locale, FaceLocale>> = {
         { yr: '2023–24', t: '<b>Со-основатель</b> продукта с упором на доступность (accessibility). Вся техническая часть на мне.' },
         { yr: 'сейчас', t: '<b>ИИ</b> — LLM-функции в продакшене и разработка с ИИ-агентами, которую внедряю и в команде. Параллельно работаю над своими продуктами.' },
       ],
+      avail: 'Открыт для проектов',
       processHead: 'КАК Я РАБОТАЮ <span>/ что видно с вашей стороны</span>',
       process: [
         { h: 'Сначала — что реально нужно', p: 'Задача обычно приходит как «хотим, чтобы было примерно так и хорошо работало». Сначала разбираю её с вами: реальные сценарии, что считать готовым. За почти двадцать лет в консалтинге — сначала в Accenture, затем в Ideaport Riga — я работал в разных индустриях: телеком, страхование, промышленное оборудование, умный дом, строительство. Поэтому в новую предметную область вхожу за недели, а не за месяцы.' },

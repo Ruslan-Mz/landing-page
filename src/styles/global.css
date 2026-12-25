@@ -98,7 +98,7 @@
   .lede .ind { color: var(--ember); font-style: normal; font-weight: 700; }
   .sub { font-size: 15px; color: var(--muted); max-width: 34em; margin-bottom: 30px; }
 
-  .hero .avail { margin-bottom: 18px; }
+  .hero .avail { margin-bottom: 20px; }
 
   /* contact links */
   .links { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -140,7 +140,10 @@
      person and the page, not claims. Languages belong here, not in the timeline. */
   .foot-langs { font-family: var(--mono); font-size: 11.5px; letter-spacing: .05em; color: var(--muted); line-height: 1.7; }
   .colophon { font-family: var(--mono); font-size: 11.5px; letter-spacing: .05em; color: var(--muted); margin-top: 8px; }
-  .avail { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; color: var(--teal-deep); border: 1px dashed var(--teal); border-radius: 8px; padding: 8px 13px; display: inline-block; }
+  /* Availability: a plain line, one step up from .sub in size and ink — no box,
+     no bold. The short rule is the engineering accent, 1px like every other. */
+  .avail { display: flex; align-items: center; gap: 14px; font-size: 17px; line-height: 1.4; color: var(--ink); }
+  .avail::before { content: ''; flex: 0 0 32px; height: 1px; background: var(--ember); }
 }
 
 @layer sections {
@@ -253,7 +256,8 @@
     .links a[href^="http"]::after { content: " — " attr(href); }
     .links a::after { font-size: 9pt; color: #333; }
 
-    .avail { border-color: #000; color: #000; }
+    .avail { font-size: 10.5pt; color: #000; }
+    .avail::before { display: none; }
     .foot-grid { display: block; }
     .foot-notes { margin-top: 3mm; }
     footer { border-top: 1px solid #999; margin-top: 6mm; padding: 4mm 0 0; }

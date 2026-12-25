@@ -15,7 +15,7 @@
     /* ink */
     --ink:      #16181D;
     --ink-soft: #3C3F46;
-    --muted:    #6E727A;
+    --muted:    #676B73;   /* 4.8:1 on paper — small labels need at least 4.5 */
     --line:     #DDDDD6;
 
     /* accents */

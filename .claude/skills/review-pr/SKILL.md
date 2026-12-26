@@ -22,11 +22,12 @@ model: opus
 
 **С номером PR:**
 
-1. `gh pr view <n> --json number,title,body,url,baseRefName,headRefName,headRefOid,additions,deletions,files,reviews`. `<owner>/<repo>` возьми из `url`.
+1. `gh pr view <n> --json number,title,body,url,baseRefName,headRefName,headRefOid,headRepository,headRepositoryOwner,isCrossRepository,additions,deletions,files,reviews`. `<owner>/<repo>` возьми из `url`.
+   - **PR из форка — ревью только по диффу.** До создания worktree прочти, откуда голова PR. Если `isCrossRepository` равно `true` или `headRepositoryOwner.login` отсутствует или не `Ruslan-Mz`, ревью **только читает дифф**: worktree не создаётся (шаг 3 пропусти), зависимости не ставятся и сборка не запускается (шаг 5 пропусти), ни один код и ни одна команда из PR не исполняются. Причина: `install` и `build` исполняют код из PR (`package.json`, `astro.config.mjs`, компоненты), а репозиторий публичный. Ревьюеры читают из основного репозитория двумя командами: `git -C <основной репозиторий> diff review/<baseRefName>...review/pr-<n>` и `git -C <основной репозиторий> show review/pr-<n>:<path>`. Первая строка отчёта и ревью на GitHub: **Ревью только по диффу: голова PR — код из форка; из этого PR ничего не ставилось, не собиралось и не запускалось.**
 2. Забери ветки по HTTPS, не через `origin` (SSH в сессиях Claude падает), с `gh` в роли разового помощника для учётных данных:
    `git -c credential.helper= -c credential.helper='!gh auth git-credential' fetch https://github.com/<owner>/<repo>.git +refs/heads/<baseRefName>:refs/remotes/review/<baseRefName> +refs/pull/<n>/head:refs/remotes/review/pr-<n>`
    Проверь, что `review/pr-<n>` указывает на `headRefOid`. Если нет — PR сдвинулся во время запуска: остановись.
-3. Выложи PR в отдельный worktree **в scratchpad этой сессии**, чтобы рабочая копия владельца не трогалась: `git worktree add <scratchpad>/review/pr-<n> review/pr-<n>`. Если worktree от прошлого запуска остался (`git worktree list`), сначала убери его, как в §6.
+3. Выложи PR в отдельный worktree **в scratchpad этой сессии**, чтобы рабочая копия владельца не трогалась: `git worktree add <scratchpad>/review/pr-<n> review/pr-<n>`. Если worktree от прошлого запуска остался (`git worktree list`), сначала убери его, как в §6. Для PR из форка (шаг 1) этот шаг пропусти.
 4. Раунд: найди в ревью PR маркер `<!-- mozhaev-review round=… head=… -->`. Нет маркера — раунд 1.
 
 **С `range <base>..<head>`:** оба конца — локальные ref или SHA. `git worktree add <scratchpad>/review/range-<короткий-sha-head> <head>`; base для диффа — `<base>`. Заголовок и описание — `git log --format='%s%n%n%b' <base>..<head>`. Раунд всегда 1.
@@ -39,7 +40,7 @@ model: opus
 
    Красный `build` — не повод останавливаться: ревьюеры получают лог как есть. Не удалась установка — сборку не запускай, ревьюеры получают «проверка запуском пропущена: установка не прошла» и хвост лога.
 
-   **Не ставь и не собирай**, если изменение трогает `package.json`, `yarn.lock`, `.yarnrc.yml` или `astro.config.mjs`: они исполняются при установке и сборке. Тогда ревьюеры получают «проверка запуском пропущена» с причиной, и та же строка идёт в отчёт.
+   **Не ставь и не собирай**, если изменение трогает `package.json`, `yarn.lock`, `.yarnrc.yml` или `astro.config.mjs`: они исполняются при установке и сборке. Тогда ревьюеры получают «проверка запуском пропущена» с причиной, и та же строка идёт в отчёт. Для PR из форка (шаг 1) не ставь и не собирай никогда: ревьюеры получают «проверка запуском пропущена: PR из форка».
 
    **Никогда не ставь зависимости в рабочей папке владельца**: там `node_modules` собраны под macOS.
 
@@ -50,8 +51,8 @@ model: opus
 | Линза | Когда запускать |
 |---|---|
 | `content` | всегда |
-| `i18n-seo` | `src/lib/content.ts`, `src/lib/routes.ts`, `src/pages/`, `src/layouts/`, `src/components/{Seo,Schema,Topbar,ContactLinks,FacePage}.astro`, `astro.config.mjs`, `public/robots.txt`, `public/og/` |
-| `build-ui` | любой `*.astro`, `src/styles/`, `src/lib/`, `src/assets/`, `public/`, `astro.config.mjs`, `package.json`, `yarn.lock`, `.yarnrc.yml`, `tsconfig.json`, `.claude/` |
+| `i18n-seo` | `src/lib/content.ts`, `src/lib/routes.ts`, `src/pages/`, `src/layouts/`, `src/components/{Seo,Schema,Topbar,ContactLinks,FacePage}.astro`, `astro.config.mjs`, `public/robots.txt`, `public/og/`, `src/content/`, `src/content.config.ts` |
+| `build-ui` | любой `*.astro`, `src/styles/`, `src/lib/`, `src/assets/`, `src/content/`, `src/content.config.ts`, `public/`, `astro.config.mjs`, `package.json`, `yarn.lock`, `.yarnrc.yml`, `tsconfig.json`, `.claude/` |
 | `deploy` | `.github/workflows/`, `netlify.toml`, `astro.config.mjs`, `src/pages/404.astro`, `public/robots.txt`, `DEPLOY-dual.md`, `.env.example`, `docs/adr/` с решениями о хостинге, DNS или сертификатах |
 
 ### Режимы
@@ -66,7 +67,7 @@ model: opus
 
 ## 3. Ревью
 
-Запусти ревьюеров выбранного режима **параллельно**. Каждому дай: путь к worktree, путь к основному репозиторию, base ref и команду диффа (`git -C <worktree> diff <base>...HEAD`), абсолютные пути его линз, список изменённых файлов, заголовок и описание, и `build` из §1.5 — путь к `dist/` и логу с кодом выхода либо «проверка запуском пропущена» с причиной. Напомни, что `install` и `build` в worktree ревьюер сам не запускает. Больше ничего: ни своих ожиданий, ни находок других ревьюеров.
+Запусти ревьюеров выбранного режима **параллельно**. Каждому дай: путь к worktree, путь к основному репозиторию, base ref и команду диффа (`git -C <worktree> diff <base>...HEAD`), абсолютные пути его линз, список изменённых файлов, заголовок и описание, и `build` из §1.5 — путь к `dist/` и логу с кодом выхода либо «проверка запуском пропущена» с причиной. Напомни, что `install` и `build` в worktree ревьюер сам не запускает. Больше ничего: ни своих ожиданий, ни находок других ревьюеров. Для PR из форка (§1, шаг 1) worktree нет: дай путь к основному репозиторию, две команды чтения из §1, `build` «проверка запуском пропущена: PR из форка» и правило, что из PR ничего не ставится, не собирается и не запускается.
 
 С раунда 2 передай ещё прошлые находки и коммит, на котором они сделаны, и попроси (а) проверить, что каждая прошлая `High` и `Medium` действительно исправлена, (б) для каждой исправленной — соседние случаи того же дефекта (другой язык, другое лицо, другой хостинг), (в) ревьюировать только `git diff <прошлый head>..HEAD`. С `since <sha>` — то же, начиная с этого коммита.
 
@@ -75,10 +76,12 @@ model: opus
 ## 4. Проверка находок
 
 1. Разбери блок json каждого ревьюера. Слей дубликаты: тот же файл, строки в пределах пяти, тот же дефект. Оставь более ясную формулировку и отметь обе линзы.
-2. Только в `deep`: отправь каждую `High` и `Medium` в `review-verifier`, сгруппировав по линзам, параллельно, с тем же `build` из §1.5. Оставь `CONFIRMED`; `PLAUSIBLE` — только с проверенной серьёзностью `High` и с пометкой «не воспроизведено»; `REFUTED` убери.
+2. Только в `deep`: отправь каждую `High` и `Medium` в `review-verifier`, сгруппировав по линзам, параллельно, с тем же `build` из §1.5; для PR из форка — с теми же двумя командами чтения вместо worktree, и проверяют они только по диффу. Оставь `CONFIRMED`; `PLAUSIBLE` — только с проверенной серьёзностью `High` и с пометкой «не воспроизведено»; `REFUTED` убери.
 3. Если выборочная проверка показывает, что утверждение в отчёте ложно, не выбрасывай его молча: получи отчёт от того агента заново.
 
 ## 5. Отчёт
+
+Для PR из форка первая строка отчёта и тела ревью — строка из §1, шаг 1. Потом всё как обычно.
 
 Сначала находки с `decision: owner` под заголовком **Нужно ваше решение**, потом `author`. Каждая часть — таблица по серьёзности: серьёзность, класс, `path:line`, суть, вердикт (в обычном режиме — «самопроверка»). Потом сценарий сбоя и предлагаемое исправление для каждой. Потом одна строка счётчиков: найдено, подтверждено, опровергнуто, по линзам.
 
@@ -98,7 +101,7 @@ model: opus
 
 ## 6. Уборка
 
-Только после публикации (или отчёта): `git worktree remove --force <scratchpad>/review/<id>`, затем `git worktree prune`, затем для PR — `git update-ref -d refs/remotes/review/pr-<n>` и `git update-ref -d refs/remotes/review/<baseRefName>`. Больше ничего не удаляй. Если шаг не удался — остановись и закончи отчёт точной командой для владельца. Файлы внутри scratchpad (JSON ревью, кэши) не мусор — не проси владельца их удалять.
+Только после публикации (или отчёта): `git worktree remove --force <scratchpad>/review/<id>`, затем `git worktree prune`, затем для PR — `git update-ref -d refs/remotes/review/pr-<n>` и `git update-ref -d refs/remotes/review/<baseRefName>`. У PR из форка worktree нет: только два `update-ref`. Больше ничего не удаляй. Если шаг не удался — остановись и закончи отчёт точной командой для владельца. Файлы внутри scratchpad (JSON ревью, кэши) не мусор — не проси владельца их удалять.
 
 ## Раунды
 

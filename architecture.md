@@ -45,7 +45,7 @@ flowchart TD
     subgraph Lib["src/lib"]
         content["content.ts<br/>(CONTENT, CONTACTS, CONTACT_ORDER, NOTES_UI — single source of truth)"]
         routes["routes.ts<br/>(pathFor, altsFor, crossFor, abs,<br/>notesListPath, notePath, notesSwitchPath)"]
-        notes["notes.ts<br/>(the only reader of the notes collection;<br/>slug, draft, empty and Markdown checks fail the build)"]
+        notes["notes.ts<br/>(the only reader of the notes collection;<br/>file, slug, draft, link and Markdown checks fail the build)"]
         notesMd["notes-markdown.ts<br/>(remark check + rehype transforms<br/>for files in src/content/notes/)"]
         icons["icons.ts<br/>(ICONS svg strings)"]
     end
@@ -143,7 +143,9 @@ sitemap entry and internal link is built from `pathFor()` / `abs()` with the sla
   `src/pages/notes/[...path].astro`, builds the lists and articles of both languages; a
   language with no published article has no list, and with no articles `dist/notes/` does
   not exist. `src/lib/notes.ts` is the only module that reads the collection and fails the
-  build on a bad slug, a draft, an empty article or what `notes-markdown.ts` reports (raw
-  HTML, non-local images, disallowed links). Notes pages carry no Person schema. How to
-  publish: `docs/notes-howto.md`; design: `docs/notes-design.md`.
+  build on a misplaced `.md` file, a bad slug, a draft, an empty article, a link within the
+  site that leads to no page of the build, or what `notes-markdown.ts` reports (raw HTML, a
+  `#` heading, images without alt or not next to the article, disallowed links, relative or
+  slashless links within the site). Notes pages carry no Person schema. How to publish:
+  `docs/notes-howto.md`; design: `docs/notes-design.md`.
 - Rules for agents: `CLAUDE.md`; verified facts: `docs/facts.md`.

@@ -351,7 +351,11 @@
   /* Footnote mark: small mono, tight to its word, with a larger tap area. */
   .prose sup { font-family: var(--mono); font-size: .66em; line-height: 0; }
   .prose a[data-footnote-ref] { text-decoration: none; padding: 8px 6px; margin: 0 -4px 0 -5px; }
-  .prose .footnotes { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.6; }
+  /* The footnotes are a <section>: drop the global section padding below them
+     and the list margin, so the end links sit 52px under the last footnote, as
+     under the last paragraph of an article without footnotes. */
+  .prose .footnotes { margin-top: 48px; padding: 20px 0 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.6; }
+  .prose .footnotes > :last-child { margin-bottom: 0; }
   .prose .data-footnote-backref { font-family: var(--mono); text-decoration: none; }
 
   /* Last, to win over the margins above: the column starts and ends flush. */
@@ -495,6 +499,8 @@
     .prose { font-size: 10.5pt; line-height: 1.5; }
     .prose h2 { font-size: 13pt; }
     .prose h2, .prose h3 { break-after: avoid; }
+    /* The print section rule above would put 6mm on both sides of the footnotes. */
+    .prose .footnotes { padding: 5mm 0 0; }
     /* On paper nothing scrolls: long code lines wrap instead of being cut off. */
     .prose pre { white-space: pre-wrap !important; overflow: visible !important; overflow-wrap: anywhere; }
     .prose .table-scroll { overflow: visible; margin-right: 0; padding-right: 0; }

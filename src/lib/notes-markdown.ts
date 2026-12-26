@@ -9,12 +9,28 @@
 // rendered frontmatter instead, and src/lib/notes.ts fails the build on it.
 import { readFileSync } from 'node:fs';
 import { NOTES_UI, type Locale } from './content';
+import { notesListPath } from './routes';
 
 export const NOTES_DIR = 'src/content/notes';
-export const NOTES_PATTERN = '{en,ru}/*.md';
+// Every .md file at any depth, so one in the wrong place (a subfolder, the
+// notes root, a third language) is loaded and src/lib/notes.ts can fail the
+// build on it, instead of the loader skipping it without a word.
+export const NOTES_PATTERN = '**/*.md';
 
 // Where remarkNotesCheck leaves its findings: entry.rendered.metadata.frontmatter[PROBLEMS_KEY].
 export const PROBLEMS_KEY = 'notesProblems';
+// And the links within the site it could not check alone: only src/lib/notes.ts
+// knows which articles are published. Each is a NoteLink.
+export const LINKS_KEY = 'notesLinks';
+
+export interface NoteLink {
+  /** The link as written. */
+  url: string;
+  /** Its path, without ?query or #fragment: what must be a page of the build. */
+  path: string;
+  /** "line 12", for the error message. */
+  where: string;
+}
 
 // Minimal unist shapes: mdast and hast nodes are plain objects with a type.
 interface Node {
@@ -22,6 +38,8 @@ interface Node {
   children?: Node[];
   value?: string;
   url?: string;
+  alt?: string | null;
+  depth?: number;
   identifier?: string;
   tagName?: string;
   properties?: Record<string, unknown>;
@@ -42,37 +60,61 @@ export function noteLocaleOf(path: unknown): Locale | undefined {
 
 // ---- checks (remark: the Markdown tree, before it becomes HTML) ------------
 
-// A URL with a scheme, as the browser reads it: it drops tabs and newlines
-// anywhere and control characters and spaces at the start, so "java\tscript:"
-// still runs as javascript:.
+// A URL as the browser reads it: it drops tabs and newlines anywhere and
+// control characters and spaces at the start, so "java\tscript:" still runs
+// as javascript:.
+function cleanUrl(url: string): string {
+  return url.replace(/[\t\n\r]/g, '').replace(/^[\u0000-\u0020]+/, '');
+}
 const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
-function scheme(url: string): string | undefined {
-  const clean = url.replace(/[\t\n\r]/g, '').replace(/^[\u0000-\u0020]+/, '');
+function scheme(clean: string): string | undefined {
   if (clean.startsWith('//')) return '//';
   return SCHEME.exec(clean)?.[1].toLowerCase();
 }
-const LINK_SCHEMES = new Set(['http', 'https', 'mailto']);
+
+// The site's own host (both hostings serve it under one name).
+const SITE_HOST = /(^|\.)mozhaev\.pro$/i;
+
+// "/notes/ru/agents?x#y" → "/notes/ru/agents/?x#y"
+function withSlash(url: string): string {
+  return url.replace(/^([^?#]*?)\/?(?=[?#]|$)/, '$1/');
+}
 
 /**
- * Collects what rule 7 and rule 6 of CLAUDE.md forbid in an article: raw HTML
- * (comments included), images that are not files next to the article, links
- * other than http(s), mailto, a relative path or an #anchor. Code blocks and
- * inline code are separate node types, and an autolink like <https://…> is a
- * link node, so examples in code and autolinks are not reported.
+ * Collects what an article may not contain:
+ * - raw HTML, comments included (CLAUDE.md, rule 7);
+ * - a level-1 heading: the title is the page's only H1;
+ * - an image without alt text, or one that is not a file next to the article
+ *   (rule 6 for another domain; a path from the site root is never one);
+ * - a link that is not http(s), mailto or an #anchor, and a link within the
+ *   site written as a relative path, as a full https://mozhaev.pro/ address
+ *   or without its trailing slash (rule 5). Links within the site that pass
+ *   go to LINKS_KEY, and src/lib/notes.ts checks that each leads to a page.
+ * Code blocks and inline code are separate node types, and an autolink like
+ * <https://…> is a link node, so examples in code and autolinks are not raw HTML.
  */
 export function remarkNotesCheck() {
   return (tree: Node, file: VFileLike) => {
-    if (!noteLocaleOf(file.path)) return;
+    const locale = noteLocaleOf(file.path);
+    if (!locale) return;
     const offset = bodyLineOffset(file.path!);
     const where = (node: Node) =>
       node.position ? `line ${node.position.start.line + offset}` : 'somewhere in the text';
+    const example = `${notesListPath(locale)}<slug>/`;
 
+    // Reference-style links and images, [text][id] and ![alt][id], take their
+    // address from a definition. Check it where it is used: an image's
+    // definition is an image path, a link's is a link, and an unused one
+    // never reaches the page.
     const definitions = new Map<string, string>();
     walk(tree, (node) => {
       if (node.type === 'definition' && node.identifier) definitions.set(node.identifier, node.url ?? '');
     });
+    const urlOf = (node: Node) =>
+      node.type === 'image' || node.type === 'link' ? node.url ?? '' : definitions.get(node.identifier ?? '');
 
     const problems: string[] = [];
+    const links: NoteLink[] = [];
     walk(tree, (node) => {
       switch (node.type) {
         case 'html': {
@@ -86,38 +128,97 @@ export function remarkNotesCheck() {
           );
           break;
         }
+        case 'heading': {
+          if (node.depth === 1) {
+            problems.push(
+              `${where(node)}: level-1 heading "${clip(plain(node))}". The article's title is already the ` +
+                "page's only H1: start headings in the text with ##.",
+            );
+          }
+          break;
+        }
         case 'image':
         case 'imageReference': {
-          const url = node.type === 'image' ? node.url ?? '' : definitions.get(node.identifier ?? '') ?? '';
+          const raw = urlOf(node);
+          if (raw === undefined) break; // [id] has no definition: Markdown leaves it as text
+          const url = cleanUrl(raw);
           if (scheme(url)) {
             problems.push(
-              `${where(node)}: image "${clip(url)}" is not a local file. A page may not load anything from ` +
+              `${where(node)}: image "${clip(raw)}" is not a local file. A page may not load anything from ` +
                 'another domain (CLAUDE.md, rule 6): save the image next to the article and use a relative path.',
+            );
+          } else if (url.startsWith('/')) {
+            problems.push(
+              `${where(node)}: image "${clip(raw)}" is a path from the site root, which is never a file next ` +
+                `to the article. Save the image in a folder next to it and write a relative path: ./<slug>/picture.png.`,
+            );
+          }
+          if (!node.alt?.trim()) {
+            problems.push(
+              `${where(node)}: image "${clip(raw)}" has no alt text. Describe what it shows in the square ` +
+                'brackets, ![what it shows](…), for readers who cannot see it.',
             );
           }
           break;
         }
         case 'link':
-        case 'definition': {
-          const s = scheme(node.url ?? '');
-          if (s && !LINK_SCHEMES.has(s)) {
-            problems.push(
-              `${where(node)}: link "${clip(node.url ?? '')}" is not allowed. ` +
-                'Use http(s)://, mailto:, a relative path or an #anchor' +
-                (s === '//' ? ' (write the scheme: https://).' : '.'),
-            );
-          }
+        case 'linkReference': {
+          const raw = urlOf(node);
+          if (raw === undefined) break;
+          const found = checkLink(raw, example);
+          if (typeof found === 'string') problems.push(`${where(node)}: ${found}`);
+          else if (found) links.push({ ...found, where: where(node) });
           break;
         }
       }
     });
 
-    if (problems.length) {
+    if (problems.length || links.length) {
       file.data.astro ??= {};
       file.data.astro.frontmatter ??= {};
-      file.data.astro.frontmatter[PROBLEMS_KEY] = problems;
+      if (problems.length) file.data.astro.frontmatter[PROBLEMS_KEY] = problems;
+      if (links.length) file.data.astro.frontmatter[LINKS_KEY] = links;
     }
   };
+}
+
+// A problem to report, a link within the site for src/lib/notes.ts to check,
+// or nothing to do (an #anchor, mailto:, another site).
+function checkLink(raw: string, example: string): string | Omit<NoteLink, 'where'> | undefined {
+  const url = cleanUrl(raw);
+  const s = scheme(url);
+  if (!url) return 'a link has no address: write one, or remove the brackets.';
+  if (url.startsWith('#') || s === 'mailto') return undefined;
+  if (s === 'http' || s === 'https' || s === '//') {
+    let site: URL | undefined;
+    try {
+      site = new URL(s === '//' ? `https:${url}` : url);
+    } catch {
+      site = undefined;
+    }
+    if (site && SITE_HOST.test(site.hostname)) {
+      return (
+        `link "${clip(raw)}" is a full address of this site: write the path, ` +
+        `"${withSlash(site.pathname)}${site.search}${site.hash}".`
+      );
+    }
+    return s === '//' ? `link "${clip(raw)}" has no scheme: write it, https://.` : undefined;
+  }
+  if (s) return `link "${clip(raw)}" is not allowed. Use https://, mailto:, a path from the site root or an #anchor.`;
+  if (url.startsWith('/')) {
+    const path = url.replace(/[?#].*$/s, '');
+    if (!path.endsWith('/')) {
+      return (
+        `link "${clip(raw)}" has no slash at the end of its path: write "${withSlash(url)}". ` +
+        'Both hosts answer the address without it with a redirect (CLAUDE.md, rule 5).'
+      );
+    }
+    return { url: raw, path };
+  }
+  return (
+    `link "${clip(raw)}" is a relative path. A link resolves against the page's address, not against ` +
+    `this file: write the path from the site root, such as ${example}.`
+  );
 }
 
 function clip(text: string, max = 70): string {
@@ -370,6 +471,11 @@ function walk(node: Node, visit: (node: Node) => void) {
 
 function elements(node: Node): Node[] {
   return (node.children ?? []).filter((k) => k.type === 'element');
+}
+
+// Text of an mdast node, inline code included ("# The `x` flag").
+function plain(node: Node): string {
+  return node.value ?? (node.children ?? []).map(plain).join('');
 }
 
 function textOf(node: Node): string {

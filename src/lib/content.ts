@@ -6,6 +6,7 @@
 export type Locale = 'en' | 'ru';
 export type Face = 'research' | 'engineering';
 export const LOCALES: readonly Locale[] = ['en', 'ru'];
+export const FACES: readonly Face[] = ['research', 'engineering'];
 
 export interface Card { idx?: string; h: string; p: string }
 export interface Fact { yr: string; t: string }
@@ -216,6 +217,7 @@ export interface NotesUi {
   draft: string;          // margin label, seen only in `astro dev` (drafts never reach a build)
   readHere: string;       // list entry link to a translation, written in the translation's language
   habr: string;           // article end, when habrUrl is set
+  habrInRussian: string;  // the same, when habrUrl is a habr.com/ru/ address and the page is not in Russian
   all: string;            // article end: link to the list
   faces: Record<Face, string>;
   langsLabel: string;     // aria-label of the language switch
@@ -237,6 +239,7 @@ export const NOTES_UI: Record<Locale, NotesUi> = {
     draft: 'draft',
     readHere: 'Read in English',
     habr: 'The same article on Habr',
+    habrInRussian: 'The same article on Habr, in Russian',
     all: 'All notes',
     faces: { research: 'research', engineering: 'engineering' },
     langsLabel: 'Language',
@@ -256,6 +259,7 @@ export const NOTES_UI: Record<Locale, NotesUi> = {
     draft: 'черновик',
     readHere: 'Читать по-русски',
     habr: 'Эта же статья на Хабре',
+    habrInRussian: 'Эта же статья на Хабре', // never shown: the page is Russian already
     all: 'Все заметки',
     faces: { research: 'исследования', engineering: 'разработка' },
     langsLabel: 'Язык',

@@ -1,28 +1,28 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { NOTES_DIR, NOTES_PATTERN } from './lib/notes-markdown';
 
 // Notes: src/content/notes/<lang>/<slug>.md (ADR 0003). The language comes
-// from the folder and the slug from the file name; src/lib/notes.ts checks both.
+// from the folder and the slug from the file name; src/lib/notes.ts checks
+// both, and fails the build on an .md file anywhere else under notes/.
 
 // A production build drops drafts in the loader itself, before Astro reads
 // them: a draft filtered out after getCollection() would still have its
-// images processed into dist/_astro/. `astro dev` shows drafts.
+// images processed into dist/_astro/. `astro dev` shows drafts. The loader
+// reads .md files at any depth (NOTES_PATTERN), so drafts are looked for at
+// any depth too: a draft in the wrong folder must not leak its images either.
 function draftPatterns(): string[] {
   if (!import.meta.env.PROD) return [];
   const root = fileURLToPath(new URL(`../${NOTES_DIR}/`, import.meta.url));
+  if (!existsSync(root)) return [];
   const drafts: string[] = [];
-  for (const lang of ['en', 'ru']) {
-    const dir = join(root, lang);
-    if (!existsSync(dir)) continue;
-    for (const name of readdirSync(dir)) {
-      if (name.endsWith('.md') && isDraft(readFileSync(join(dir, name), 'utf8'))) {
-        drafts.push(`!${escapeGlob(`${lang}/${name}`)}`);
-      }
-    }
+  for (const item of readdirSync(root, { recursive: true, withFileTypes: true })) {
+    if (!item.isFile() || !item.name.endsWith('.md')) continue;
+    const file = join(item.parentPath, item.name);
+    if (isDraft(readFileSync(file, 'utf8'))) drafts.push(`!${escapeGlob(relative(root, file).split(sep).join('/'))}`);
   }
   return drafts;
 }

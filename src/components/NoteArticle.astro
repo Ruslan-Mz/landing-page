@@ -13,6 +13,8 @@ const { title, description, date, updated, tags, draft, habrUrl } = note.entry.d
 const ui = NOTES_UI[locale];
 const text = (s: string) => (locale === 'ru' ? typographRu(s) : s);
 const { Content } = await render(note.entry);
+// A Russian original linked from an English page says so, in words and in hreflang.
+const habrInRussian = !!habrUrl && locale !== 'ru' && /^https:\/\/(www\.)?habr\.com\/ru\//.test(habrUrl);
 ---
 <article class="notes-grid note">
   <div class="notes-field note-meta">
@@ -34,7 +36,9 @@ const { Content } = await render(note.entry);
 
   {/* Not a <footer>: the global footer rule draws the page footer's rule and padding. */}
   <div class="notes-col note-end">
-    {habrUrl && <a href={habrUrl}>{ui.habr}</a>}
+    {habrUrl && (habrInRussian
+      ? <a href={habrUrl} hreflang="ru">{ui.habrInRussian}</a>
+      : <a href={habrUrl}>{ui.habr}</a>)}
     <a class="note-all" href={notesListPath(locale)}>{ui.all}</a>
   </div>
 </article>

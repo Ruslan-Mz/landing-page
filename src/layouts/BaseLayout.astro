@@ -2,7 +2,7 @@
 import { ClientRouter } from 'astro:transitions';
 import Seo from '../components/Seo.astro';
 import Schema from '../components/Schema.astro';
-import type { Locale } from '../lib/content';
+import type { Face, Locale } from '../lib/content';
 
 // Self-hosted type: only the weights actually used. These aggregate files carry
 // per-subset @font-face rules with unicode-range, so a Latin-only reader never
@@ -18,7 +18,9 @@ import '@fontsource/jetbrains-mono/500.css';
 import '../styles/global.css';
 
 interface Props {
-  face: 'research' | 'engineering';
+  // The face pages pass their face. Notes pages belong to neither face and
+  // pass none: their structured data is not the Person graph of a face.
+  face?: Face;
   title: string;
   description: string;
   canonical: string;
@@ -33,8 +35,8 @@ const { face, title, description, canonical, alts, locale, ogImage, noindex } = 
 <html lang={locale}>
   <head>
     <Seo {title} {description} {canonical} {alts} {locale} {ogImage} {noindex} />
-    {/* The identity graph belongs on the real pages; a 404 is not one of them. */}
-    {!noindex && <Schema {face} {locale} {canonical} />}
+    {/* The identity graph belongs on the face pages; a 404 is not one of them. */}
+    {!noindex && face && <Schema {face} {locale} {canonical} />}
     <ClientRouter />
   </head>
   <body>

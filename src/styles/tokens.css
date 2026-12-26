@@ -23,6 +23,10 @@
     --teal-deep: #12565A;
     --ember:     #C7772C;   /* research: the individual · engineering: delivery accent */
 
+    /* code in Notes articles: strings are the one colour of their own;
+       keywords, comments and the rest reuse the tokens above (ADR 0003) */
+    --code-string: #8A4B12;
+
     /* type — display face for the name only, text face for everything else.
        Cormorant is drawn for large sizes (high contrast, small x-height);
        PT Serif is a screen text face with native, not adapted, Cyrillic. */

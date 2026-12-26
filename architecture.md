@@ -11,6 +11,12 @@ flowchart TD
         devIdx["dev/index.astro<br/>(engineering · en · '/dev/')"]
         devRu["dev/ru.astro<br/>(engineering · ru · '/dev/ru/')"]
         notFound["404.astro<br/>(bilingual · noindex · no canonical)"]
+        notesRoute["notes/[...path].astro<br/>(Notes lists + articles, en + ru,<br/>getStaticPaths — no articles, no pages)"]
+    end
+
+    subgraph Content["src/content"]
+        contentConfig["content.config.ts<br/>(notes collection: glob loader, strict schema,<br/>drafts dropped in the loader on build)"]
+        notesFiles["notes/{lang}/{slug}.md<br/>(+ images in notes/{lang}/{slug}/)"]
     end
 
     FacePage["FacePage.astro<br/>(orchestrates one 'face' page)"]
@@ -29,13 +35,18 @@ flowchart TD
         Cards["Cards.astro<br/>('what I do' cards)"]
         Process["Process.astro<br/>('how I work' — engineering only)"]
         Facts["Facts.astro<br/>(timeline facts list)"]
-        Colophon["Colophon.astro<br/>(footer, chop, colophon line)"]
+        Colophon["Colophon.astro<br/>(footer, chop, colophon line — faces and Notes)"]
+        NotesHeader["NotesHeader.astro<br/>(Notes header: name, languages, both faces)"]
+        NotesList["NotesList.astro<br/>(list of one language, newest first)"]
+        NoteArticle["NoteArticle.astro<br/>(article: margin, title, text, end links)"]
         Chop["Chop.astro<br/>(inline SVG monogram, currentColor)"]
     end
 
     subgraph Lib["src/lib"]
-        content["content.ts<br/>(CONTENT, CONTACTS, CONTACT_ORDER — single source of truth)"]
-        routes["routes.ts<br/>(pathFor, altsFor, crossFor, abs)"]
+        content["content.ts<br/>(CONTENT, CONTACTS, CONTACT_ORDER, NOTES_UI — single source of truth)"]
+        routes["routes.ts<br/>(pathFor, altsFor, crossFor, abs,<br/>notesListPath, notePath, notesSwitchPath)"]
+        notes["notes.ts<br/>(the only reader of the notes collection;<br/>slug, draft, empty and Markdown checks fail the build)"]
+        notesMd["notes-markdown.ts<br/>(remark check + rehype transforms<br/>for files in src/content/notes/)"]
         icons["icons.ts<br/>(ICONS svg strings)"]
     end
 
@@ -52,6 +63,16 @@ flowchart TD
     devIdx --> FacePage
     devRu --> FacePage
     notFound --> BaseLayout
+    notesRoute --> BaseLayout
+    notesRoute --> NotesHeader
+    notesRoute --> NotesList
+    notesRoute --> NoteArticle
+    notesRoute --> Colophon
+    notesRoute -. reads .-> notes
+    notesRoute -. reads .-> routes
+    notes -. getCollection .-> contentConfig
+    contentConfig --> notesFiles
+    notesMd -. astro.config.mjs markdown plugins .-> notesFiles
 
     FacePage --> BaseLayout
     BaseLayout --> Seo
@@ -95,6 +116,8 @@ flowchart TD
 | `/dev/`      | engineering | en     | default engineering face        |
 | `/dev/ru/`   | engineering | ru     |                                 |
 | `/404.html`  | —           | en+ru  | `noindex`, not in the sitemap   |
+| `/notes/`, `/notes/<slug>/`       | — (Notes) | en | only when an English article is published |
+| `/notes/ru/`, `/notes/ru/<slug>/` | — (Notes) | ru | only when a Russian article is published  |
 
 Slashless forms answer with a 301 on both hosts, so every canonical, `hreflang`,
 sitemap entry and internal link is built from `pathFor()` / `abs()` with the slash.
@@ -115,4 +138,12 @@ sitemap entry and internal link is built from `pathFor()` / `abs()` with the sla
   aggregate `@fontsource` files (they carry `unicode-range`), stylesheet inlined into
   every page.
 - **Deploy**: one build, two hosts — see `.github/workflows/deploy.yml` and `DEPLOY-dual.md`.
+- **Notes** ([ADR 0003](docs/adr/0003-notes-section-markdown-collection.md)): articles are
+  `src/content/notes/<lang>/<slug>.md`, outside both faces. One route,
+  `src/pages/notes/[...path].astro`, builds the lists and articles of both languages; a
+  language with no published article has no list, and with no articles `dist/notes/` does
+  not exist. `src/lib/notes.ts` is the only module that reads the collection and fails the
+  build on a bad slug, a draft, an empty article or what `notes-markdown.ts` reports (raw
+  HTML, non-local images, disallowed links). Notes pages carry no Person schema. How to
+  publish: `docs/notes-howto.md`; design: `docs/notes-design.md`.
 - Rules for agents: `CLAUDE.md`; verified facts: `docs/facts.md`.

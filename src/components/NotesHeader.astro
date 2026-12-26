@@ -1,0 +1,30 @@
+---
+// Header of the Notes section (docs/notes-design.md). The section belongs to
+// neither face, so instead of the eyebrow and one cross-face link it carries
+// the name, the languages and a link to each face. The face pages' Topbar
+// stays as it is (CLAUDE.md, rule 8).
+import { NOTES_UI, type Locale } from '../lib/content';
+import { pathFor } from '../lib/routes';
+
+interface Props {
+  locale: Locale;
+  langHrefs: Record<Locale, string>;
+}
+const { locale, langHrefs } = Astro.props;
+const ui = NOTES_UI[locale];
+---
+<header class="notes-top">
+  <a class="notes-name" href={pathFor('research', locale)}>Ruslan&nbsp;Mozhaev</a>
+
+  <nav class="notes-langs" aria-label={ui.langsLabel}>
+    <a href={langHrefs.en} hreflang="en" lang="en" aria-current={locale === 'en' ? 'true' : undefined}>EN</a>
+    <span aria-hidden="true">·</span>
+    <a href={langHrefs.ru} hreflang="ru" lang="ru" aria-current={locale === 'ru' ? 'true' : undefined}>RU</a>
+  </nav>
+
+  {/* Each face link is underlined in its face's accent: teal for research, ember for engineering. */}
+  <nav class="notes-faces" aria-label={ui.facesLabel}>
+    <a class="notes-face to-research" href={pathFor('research', locale)}>{ui.faces.research}</a>
+    <a class="notes-face to-engineering" href={pathFor('engineering', locale)}>{ui.faces.engineering}</a>
+  </nav>
+</header>

@@ -1,0 +1,39 @@
+---
+// The list of notes in one language, newest first (docs/notes-design.md).
+import { NOTES_UI, type Locale } from '../lib/content';
+import { notePath, otherLocale } from '../lib/routes';
+import { formatNoteDate, isoDate, type Note } from '../lib/notes';
+import { typographRu } from '../lib/notes-markdown';
+
+interface Props { locale: Locale; notes: Note[] }
+const { locale, notes } = Astro.props;
+const ui = NOTES_UI[locale];
+const other = otherLocale(locale);
+const text = (s: string) => (locale === 'ru' ? typographRu(s) : s);
+---
+<header class="notes-grid notes-list-head">
+  <div class="notes-col">
+    <h1 class="notes-h1">{ui.title}</h1>
+    {ui.subtitle && <p class="notes-sub">{text(ui.subtitle)}</p>}
+  </div>
+</header>
+
+<ul class="notes-list">
+  {notes.map(({ entry, slug, hasTranslation }) => (
+    <li class="notes-grid notes-item">
+      <div class="notes-field">
+        <time datetime={isoDate(entry.data.date)}>{formatNoteDate(entry.data.date, locale)}</time>
+        {entry.data.draft && <span class="notes-draft">{ui.draft}</span>}
+      </div>
+      <div class="notes-col">
+        <h2 class="notes-item-title"><a href={notePath(locale, slug)}>{text(entry.data.title)}</a></h2>
+        <p class="notes-item-desc">{text(entry.data.description)}</p>
+        {hasTranslation && (
+          <p class="notes-item-tr">
+            <a href={notePath(other, slug)} hreflang={other} lang={other}>{NOTES_UI[other].readHere}</a>
+          </p>
+        )}
+      </div>
+    </li>
+  ))}
+</ul>

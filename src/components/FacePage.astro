@@ -8,7 +8,7 @@ import Facts from './Facts.astro';
 import Colophon from './Colophon.astro';
 import Portrait from './Portrait.astro';
 import Process from './Process.astro';
-import { CONTENT, type Face, type Locale } from '../lib/content';
+import { CONTENT, CONTACTS, type Face, type Locale } from '../lib/content';
 import { pathFor, altsFor, crossFor } from '../lib/routes';
 
 interface Props {
@@ -93,6 +93,6 @@ const capInd = locale === 'en' ? 'the individual' : 'индивид';
     </section>
   </div>
 
-  <Colophon {face} {locale} colophon={c.colophon} languages={c.languages} />
+  <Colophon email={CONTACTS[face][locale].email} colophon={c.colophon} languages={c.languages} />
 </BaseLayout>
 

@@ -225,6 +225,8 @@ export interface NotesUi {
   footnotes: string;      // footnotes heading (screen readers only)
   backToRef: string;      // footnote back link aria-label, followed by the reference number
   table: string;          // aria-label of a scrollable table
+  latest: string;         // face pages, "latest note" section label: "<title> / <latest>"
+  rss: string;            // Notes footer: link to the RSS feed of the page's language
   email: string;
   colophon: string;
 }
@@ -247,6 +249,8 @@ export const NOTES_UI: Record<Locale, NotesUi> = {
     footnotes: 'Footnotes',
     backToRef: 'Back to reference',
     table: 'Table',
+    latest: 'latest',
+    rss: 'RSS',
     email: 'ruslan@mozhaev.pro',
     colophon: 'Set in Cormorant Garamond & PT Serif.',
   },
@@ -267,6 +271,8 @@ export const NOTES_UI: Record<Locale, NotesUi> = {
     footnotes: 'Примечания',
     backToRef: 'Вернуться к тексту, сноска',
     table: 'Таблица',
+    latest: 'последняя',
+    rss: 'RSS',
     email: 'ruslan@mozhaev.pro',
     colophon: 'Набрано Cormorant Garamond и PT Serif.',
   },

@@ -1,0 +1,28 @@
+---
+// "Notes / latest" above the footer of a face page (docs/notes-design.md,
+// ADR 0003): the date, the title of the newest note in the page's language
+// and a link to the list. FacePage renders it only when that language has a
+// note, so with none there is neither the section nor its rule. A link to an
+// article, not a claim of the face (CLAUDE.md, rule 3).
+import { NOTES_UI, type Locale } from '../lib/content';
+import { notePath, notesListPath } from '../lib/routes';
+import { formatNoteDate, isoDate, type Note } from '../lib/notes';
+import { typographRu } from '../lib/notes-markdown';
+
+interface Props { locale: Locale; note: Note }
+const { locale, note } = Astro.props;
+const { title, date } = note.entry.data;
+const ui = NOTES_UI[locale];
+---
+<hr class="rule" />
+
+<div class="wrap">
+  <section class="latest">
+    <div class="sec-head">{ui.title} <span>/ {ui.latest}</span></div>
+    <div class="latest-row">
+      <time class="latest-date" datetime={isoDate(date)}>{formatNoteDate(date, locale)}</time>
+      <p class="latest-title"><a href={notePath(locale, note.slug)}>{locale === 'ru' ? typographRu(title) : title}</a></p>
+      <a class="latest-all" href={notesListPath(locale)}>{ui.all}</a>
+    </div>
+  </section>
+</div>

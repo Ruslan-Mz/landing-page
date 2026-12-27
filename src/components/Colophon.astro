@@ -2,8 +2,12 @@
 import Chop from './Chop.astro';
 
 // Shared by the face pages and the Notes section; each passes its own email.
-interface Props { email?: string; colophon: string; languages?: string }
-const { email, colophon, languages } = Astro.props;
+// Only the Notes pages pass `feed`: the RSS of the page's language, under the
+// email. data-astro-reload: the feed is a file, not a page for ClientRouter to
+// swap in. It follows the email with no whitespace between the two
+// expressions, so the face pages, which pass no feed, keep their exact markup.
+interface Props { email?: string; colophon: string; languages?: string; feed?: { href: string; label: string } }
+const { email, colophon, languages, feed } = Astro.props;
 ---
 <div class="wrap">
   <footer>
@@ -15,7 +19,7 @@ const { email, colophon, languages } = Astro.props;
         <div class="foot-name">Ruslan Mozhaev</div>
         <div class="foot-meta">
           mozhaev.pro<br />
-          {email && <a href={`mailto:${email}`}>{email}</a>}
+          {email && <a href={`mailto:${email}`}>{email}</a>}{feed && <><br /><a class="foot-rss" href={feed.href} type="application/rss+xml" data-astro-reload>{feed.label}</a></>}
         </div>
       </div>
 

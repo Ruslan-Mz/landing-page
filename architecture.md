@@ -12,6 +12,7 @@ flowchart TD
         devRu["dev/ru.astro<br/>(engineering · ru · '/dev/ru/')"]
         notFound["404.astro<br/>(bilingual · noindex · no canonical)"]
         notesRoute["notes/[...path].astro<br/>(Notes lists + articles, en + ru,<br/>getStaticPaths — no articles, no pages)"]
+        notesRss["notes/[...lang]/rss.xml.ts<br/>(@astrojs/rss: /notes/rss.xml, /notes/ru/rss.xml —<br/>no articles in a language, no feed)"]
     end
 
     subgraph Content["src/content"]
@@ -26,8 +27,9 @@ flowchart TD
     end
 
     subgraph Components["src/components"]
-        Seo["Seo.astro<br/>(meta, OG per face × locale, canonical, hreflang, noindex)"]
+        Seo["Seo.astro<br/>(meta, OG per face × locale, canonical, hreflang, noindex;<br/>og:type profile / website / article + article dates; RSS link on Notes pages)"]
         Schema["Schema.astro<br/>(JSON-LD Person, sameAs)"]
+        NoteSchema["NoteSchema.astro<br/>(JSON-LD BlogPosting of an article;<br/>author = the Person by @id, name and url)"]
         Topbar["Topbar.astro<br/>(eyebrow, lang switch, cross-face link)"]
         ContactLinks["ContactLinks.astro<br/>(contact nav — face × locale)"]
         NetworkViz["NetworkViz.astro<br/>(hero canvas — research only)"]
@@ -35,7 +37,8 @@ flowchart TD
         Cards["Cards.astro<br/>('what I do' cards)"]
         Process["Process.astro<br/>('how I work' — engineering only)"]
         Facts["Facts.astro<br/>(timeline facts list)"]
-        Colophon["Colophon.astro<br/>(footer, chop, colophon line — faces and Notes)"]
+        Colophon["Colophon.astro<br/>(footer, chop, colophon line — faces and Notes;<br/>RSS link under the email on Notes pages only)"]
+        LatestNote["LatestNote.astro<br/>('Notes / latest' above a face's footer —<br/>only when the face's language has an article)"]
         NotesHeader["NotesHeader.astro<br/>(Notes header: name, languages, both faces)"]
         NotesList["NotesList.astro<br/>(list of one language, newest first)"]
         NoteArticle["NoteArticle.astro<br/>(article: margin, title, text, end links)"]
@@ -44,7 +47,7 @@ flowchart TD
 
     subgraph Lib["src/lib"]
         content["content.ts<br/>(CONTENT, CONTACTS, CONTACT_ORDER, NOTES_UI — single source of truth)"]
-        routes["routes.ts<br/>(pathFor, altsFor, crossFor, abs,<br/>notesListPath, notePath, notesSwitchPath)"]
+        routes["routes.ts<br/>(pathFor, altsFor, crossFor, abs,<br/>notesListPath, notePath, notesFeedPath, notesSwitchPath)"]
         notes["notes.ts<br/>(the only reader of the notes collection;<br/>file, slug, draft, link and Markdown checks fail the build)"]
         notesMd["notes-markdown.ts<br/>(remark check + rehype transforms<br/>for files in src/content/notes/)"]
         icons["icons.ts<br/>(ICONS svg strings)"]
@@ -52,7 +55,7 @@ flowchart TD
 
     subgraph Assets["src/assets · public"]
         portraitSrc["src/assets/portrait.png<br/>(→ AVIF, responsive widths)"]
-        og["public/og/*.png<br/>(research/dev × en/ru)"]
+        og["public/og/*.png<br/>(research/dev/notes × en/ru)"]
         favicon["public/favicon.svg · favicon.ico · apple-touch-icon.png"]
         robots["public/robots.txt"]
     end
@@ -70,6 +73,8 @@ flowchart TD
     notesRoute --> Colophon
     notesRoute -. reads .-> notes
     notesRoute -. reads .-> routes
+    notesRss -. reads .-> notes
+    notesRss -. reads .-> routes
     notes -. getCollection .-> contentConfig
     contentConfig --> notesFiles
     notesMd -. astro.config.mjs markdown plugins .-> notesFiles
@@ -77,6 +82,7 @@ flowchart TD
     FacePage --> BaseLayout
     BaseLayout --> Seo
     BaseLayout --> Schema
+    BaseLayout --> NoteSchema
 
     FacePage --> Topbar
     FacePage --> ContactLinks
@@ -86,6 +92,8 @@ flowchart TD
     FacePage --> Process
     FacePage --> Facts
     FacePage --> Colophon
+    FacePage --> LatestNote
+    FacePage -. reads .-> notes
     Colophon --> Chop
     Portrait --> portraitSrc
     Seo --> og
@@ -118,6 +126,7 @@ flowchart TD
 | `/404.html`  | —           | en+ru  | `noindex`, not in the sitemap   |
 | `/notes/`, `/notes/<slug>/`       | — (Notes) | en | only when an English article is published |
 | `/notes/ru/`, `/notes/ru/<slug>/` | — (Notes) | ru | only when a Russian article is published  |
+| `/notes/rss.xml`, `/notes/ru/rss.xml` | — (Notes) | en, ru | RSS of that language, only when it has an article; a file, so no slash (`astro dev` serves it at `/notes/rss.xml/`) |
 
 Slashless forms answer with a 301 on both hosts, so every canonical, `hreflang`,
 sitemap entry and internal link is built from `pathFor()` / `abs()` with the slash.
@@ -148,4 +157,13 @@ sitemap entry and internal link is built from `pathFor()` / `abs()` with the sla
   `#` heading, images without alt or not next to the article, disallowed links, relative or
   slashless links within the site). Notes pages carry no Person schema. How to publish:
   `docs/notes-howto.md`; design: `docs/notes-design.md`.
+- **Notes for search engines, feeds and the faces**: a list is `og:type=website`, an article
+  `og:type=article` with `article:published_time` (and `modified_time` when `updated` is set)
+  and a `BlogPosting` (`NoteSchema.astro`) whose author is the Person by `@id`, name and url.
+  Each Notes page uses the OG card of its language (`/og/notes.png`, `/og/notes-ru.png`), links
+  the RSS of its language in the head and in the footer, and carries `hreflang` only when both
+  pages of the pair exist. Each language with articles gets an RSS file; the faces of that
+  language get the "Notes / latest" section (`LatestNote.astro`) above the footer. With no
+  articles in a language, its faces are exactly as before. A build reads the collection once
+  (`getNotes()` is memoised in production).
 - Rules for agents: `CLAUDE.md`; verified facts: `docs/facts.md`.

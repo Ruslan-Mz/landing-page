@@ -54,7 +54,9 @@ mozhaev.pro ─ Gcore ─┤
    сертификата для бакета с точками в имени.
 6. **Проверка:** `http://mozhaev.pro.website.yandexcloud.net/` — стили и
    шрифты на месте; `/dev/`, `/ru/`, `/dev/ru/` открываются, `/nope/` → 404;
-   `curl -sI .../_astro/<любой>.woff2` → `content-type: font/woff2`.
+   `curl -sI .../_astro/<любой>.woff2` → `content-type: font/woff2`;
+   когда опубликована статья с картинкой,
+   `curl -sI .../_astro/<любой>.webp` → `content-type: image/webp`.
 7. **Сертификат:** Certificate Manager → Let's Encrypt на `mozhaev.pro` и
    `www.mozhaev.pro`, проверка через DNS. CNAME `_acme-challenge`, который
    покажет консоль, добавить **пока в Namecheap** (в фазе 2 он переедет
@@ -168,8 +170,9 @@ mozhaev.pro ─ Gcore ─┤
 Особенности выкладки в бакет (`deploy.yml`):
 - порядок: новые хешированные файлы → HTML → удаление лишнего; удалять
   первым нельзя — текущий HTML на минуту останется без своих файлов;
-- `.woff2`, `.woff`, `.avif` выгружаются с явным `Content-Type` — иначе
+- `.woff2`, `.woff`, `.avif`, `.webp` выгружаются с явным `Content-Type` — иначе
   утилита ставит `application/octet-stream`, и браузер отбрасывает шрифты;
+  `.webp` — картинки статей «Заметок» (ADR 0003);
 - `_headers` (файл Netlify) в бакет не попадает;
 - Object Storage не сжимает ответы — для страниц в десятки килобайт это
   приемлемо; если понадобится, Yandex CDN поверх бакета.

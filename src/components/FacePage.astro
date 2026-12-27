@@ -8,8 +8,10 @@ import Facts from './Facts.astro';
 import Colophon from './Colophon.astro';
 import Portrait from './Portrait.astro';
 import Process from './Process.astro';
+import LatestNote from './LatestNote.astro';
 import { CONTENT, CONTACTS, type Face, type Locale } from '../lib/content';
 import { pathFor, altsFor, crossFor } from '../lib/routes';
+import { getNotes } from '../lib/notes';
 
 interface Props {
   face: Face;
@@ -26,6 +28,9 @@ const ogImage = `/og/${face === 'research' ? 'research' : 'dev'}${locale === 'ru
 
 const capPop = locale === 'en' ? 'population' : 'популяция';
 const capInd = locale === 'en' ? 'the individual' : 'индивид';
+
+// The newest note in this page's language; none in it, no section at all.
+const latest = (await getNotes())[locale][0];
 ---
 <BaseLayout
   {face}
@@ -92,6 +97,8 @@ const capInd = locale === 'en' ? 'the individual' : 'индивид';
       </div>
     </section>
   </div>
+
+  {latest && <LatestNote {locale} note={latest} />}
 
   <Colophon email={CONTACTS[face][locale].email} colophon={c.colophon} languages={c.languages} />
 </BaseLayout>

@@ -1,21 +1,34 @@
 ---
 import { abs } from '../lib/routes';
+import { isoDate } from '../lib/notes';
 import type { Locale } from '../lib/content';
 
 interface Props {
   title: string;
   description: string;
   canonical: string;          // site-root path, e.g. '/dev'
+  // Only for a real pair: both pages exist. The faces always have one; a Notes
+  // page only when the other language has the same list or the translation.
   alts?: Record<Locale, string>;
   locale: Locale;
   ogImage?: string;           // site-root path to a 1200x630 image
   noindex?: boolean;          // 404 and other pages that must stay out of search
+  // What a link preview takes the page for: a face is a profile, a Notes list
+  // a website, a Notes article an article (with its dates below).
+  ogType?: 'profile' | 'website' | 'article';
+  published?: Date;           // article: `date` from its front matter
+  modified?: Date;            // article: `updated`, when set
+  feed?: { href: string; title: string };  // Notes pages: the RSS of the page's language
 }
-const { title, description, canonical, alts, locale, ogImage = '/og/research.png', noindex } = Astro.props;
+const {
+  title, description, canonical, alts, locale, ogImage = '/og/research.png', noindex,
+  ogType = 'profile', published, modified, feed,
+} = Astro.props;
 const site = Astro.site;
 const canonicalUrl = abs(site, canonical);
 const ogUrl = abs(site, ogImage);
 const ogLocale = locale === 'ru' ? 'ru_RU' : 'en_US';
+const isArticle = ogType === 'article';
 ---
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -33,13 +46,17 @@ const ogLocale = locale === 'ru' ? 'ru_RU' : 'en_US';
       {alts && <link rel="alternate" hreflang="x-default" href={abs(site, alts.en)} />}
     </>
 }
+{feed && <link rel="alternate" type="application/rss+xml" title={feed.title} href={abs(site, feed.href)} />}
 
-<meta property="og:type" content="profile" />
+<meta property="og:type" content={ogType} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonicalUrl} />
 <meta property="og:image" content={ogUrl} />
 <meta property="og:locale" content={ogLocale} />
+{/* Calendar days, as written in the front matter (see isoDate). */}
+{isArticle && published && <meta property="article:published_time" content={isoDate(published)} />}
+{isArticle && modified && <meta property="article:modified_time" content={isoDate(modified)} />}
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
@@ -49,4 +66,3 @@ const ogLocale = locale === 'ru' ? 'ru_RU' : 'en_US';
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <meta name="theme-color" content="#F2F3F1" />
-

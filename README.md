@@ -66,9 +66,10 @@ The setup is adapted from a private project.
 
 ## Running locally
 
-Yarn 4, pinned through `packageManager`; Node 22+.
+Yarn 4, pinned through `packageManager`; Node 22, pinned in `.nvmrc` — run `nvm use` first. Node 25 and newer ship without corepack, so `corepack yarn build` fails there.
 
 ```bash
+nvm use
 corepack enable
 yarn install
 yarn dev      # http://localhost:4321
@@ -86,5 +87,6 @@ yarn build    # → dist/
 | `src/styles/` | design tokens and the global stylesheet, including print |
 | `astro.config.mjs` | trailing slashes, inlined CSS, sitemap with language pairs |
 | `.github/workflows/deploy.yml` | one build, two hosts |
+| `.github/workflows/ci.yml` | builds every pull request (check `pr-build`); no secrets, no deploy |
 | `.claude/` | review skill, agents, lenses, permissions |
 | `docs/` | verified facts, working notes in Russian |

@@ -5,6 +5,8 @@
 
 export type Locale = 'en' | 'ru';
 export type Face = 'research' | 'engineering';
+export const LOCALES: readonly Locale[] = ['en', 'ru'];
+export const FACES: readonly Face[] = ['research', 'engineering'];
 
 export interface Card { idx?: string; h: string; p: string }
 export interface Fact { yr: string; t: string }
@@ -200,5 +202,72 @@ export const CONTENT: Record<Face, Record<Locale, FaceLocale>> = {
       colophon: 'Набрано Cormorant Garamond и PT Serif.',
       crossLabel: 'исследования',
     },
+  },
+};
+
+// ---- Notes section: interface labels -----------------------
+// The section belongs to neither face, so it has its own labels, per locale.
+// Article text lives in src/content/notes/<lang>/<slug>.md and is the owner's alone.
+export interface NotesUi {
+  title: string;          // list H1 and the "Notes" part of page titles
+  subtitle: string;       // the owner's line under the H1; empty = no line at all
+  metaDesc: string;       // list page meta description
+  back: string;           // article margin: link back to the list
+  updated: string;        // "updated <date>"
+  draft: string;          // margin label, seen only in `astro dev` (drafts never reach a build)
+  readHere: string;       // list entry link to a translation, written in the translation's language
+  habr: string;           // article end, when habrUrl is set
+  habrInRussian: string;  // the same, when habrUrl is a habr.com/ru/ address and the page is not in Russian
+  all: string;            // article end: link to the list
+  faces: Record<Face, string>;
+  langsLabel: string;     // aria-label of the language switch
+  facesLabel: string;     // aria-label of the face links
+  footnotes: string;      // footnotes heading (screen readers only)
+  backToRef: string;      // footnote back link aria-label, followed by the reference number
+  table: string;          // aria-label of a scrollable table
+  email: string;
+  colophon: string;
+}
+
+export const NOTES_UI: Record<Locale, NotesUi> = {
+  en: {
+    title: 'Notes',
+    subtitle: '',
+    metaDesc: 'Notes by Ruslan Mozhaev.',
+    back: '← Notes',
+    updated: 'updated',
+    draft: 'draft',
+    readHere: 'Read in English',
+    habr: 'The same article on Habr',
+    habrInRussian: 'The same article on Habr, in Russian',
+    all: 'All notes',
+    faces: { research: 'research', engineering: 'engineering' },
+    langsLabel: 'Language',
+    facesLabel: 'Research and engineering',
+    footnotes: 'Footnotes',
+    backToRef: 'Back to reference',
+    table: 'Table',
+    email: 'ruslan@mozhaev.pro',
+    colophon: 'Set in Cormorant Garamond & PT Serif.',
+  },
+  ru: {
+    title: 'Заметки',
+    subtitle: '',
+    metaDesc: 'Заметки — Ruslan Mozhaev.',
+    back: '← Заметки',
+    updated: 'обновлено',
+    draft: 'черновик',
+    readHere: 'Читать по-русски',
+    habr: 'Эта же статья на Хабре',
+    habrInRussian: 'Эта же статья на Хабре', // never shown: the page is Russian already
+    all: 'Все заметки',
+    faces: { research: 'исследования', engineering: 'разработка' },
+    langsLabel: 'Язык',
+    facesLabel: 'Исследования и разработка',
+    footnotes: 'Примечания',
+    backToRef: 'Вернуться к тексту, сноска',
+    table: 'Таблица',
+    email: 'ruslan@mozhaev.pro',
+    colophon: 'Набрано Cormorant Garamond и PT Serif.',
   },
 };

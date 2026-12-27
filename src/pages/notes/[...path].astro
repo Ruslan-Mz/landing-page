@@ -1,0 +1,85 @@
+---
+// Every page of the Notes section, both languages (ADR 0003): the list at
+// /notes/ and /notes/ru/, an article at /notes/<slug>/ and /notes/ru/<slug>/.
+// One route instead of notes/index.astro: a language with no published
+// article gets no list at all, and with no articles the section doesn't exist.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NotesHeader from '../../components/NotesHeader.astro';
+import NotesList from '../../components/NotesList.astro';
+import NoteArticle from '../../components/NoteArticle.astro';
+import Colophon from '../../components/Colophon.astro';
+import { LOCALES, NOTES_UI, type Locale } from '../../lib/content';
+import { notePath, notesListPath, notesRouteParam, notesSwitchPath, otherLocale } from '../../lib/routes';
+import { getNotes, type Note } from '../../lib/notes';
+
+type Props =
+  | { kind: 'list'; locale: Locale; notes: Note[]; hasOtherList: boolean }
+  | { kind: 'note'; locale: Locale; note: Note; hasOtherList: boolean };
+
+export async function getStaticPaths() {
+  const byLocale = await getNotes();
+  return LOCALES.flatMap((locale) => {
+    const notes = byLocale[locale];
+    if (!notes.length) return [];
+    const hasOtherList = byLocale[otherLocale(locale)].length > 0;
+    return [
+      {
+        params: { path: notesRouteParam(notesListPath(locale)) },
+        props: { kind: 'list', locale, notes, hasOtherList } satisfies Props,
+      },
+      ...notes.map((note) => ({
+        params: { path: notesRouteParam(notePath(locale, note.slug)) },
+        props: { kind: 'note', locale, note, hasOtherList } satisfies Props,
+      })),
+    ];
+  });
+}
+
+const props = Astro.props as Props;
+const { locale, hasOtherList } = props;
+const other = otherLocale(locale);
+const ui = NOTES_UI[locale];
+
+let canonical: string;
+let title: string;
+let description: string;
+// hreflang only for a real pair: an article and its translation, or the two lists.
+let alts: Record<Locale, string> | undefined;
+let translation: string | undefined;
+
+if (props.kind === 'list') {
+  canonical = notesListPath(locale);
+  title = `${ui.title} — Ruslan Mozhaev`;
+  description = ui.subtitle || ui.metaDesc;
+  if (hasOtherList) alts = { en: notesListPath('en'), ru: notesListPath('ru') };
+} else {
+  const { slug, entry, hasTranslation } = props.note;
+  canonical = notePath(locale, slug);
+  title = `${entry.data.title} — Ruslan Mozhaev`;
+  description = entry.data.description;
+  if (hasTranslation) {
+    translation = slug;
+    alts = { en: notePath('en', slug), ru: notePath('ru', slug) };
+  }
+}
+
+const langHrefs = {
+  [locale]: canonical,
+  [other]: notesSwitchPath(other, { translation, hasList: hasOtherList }),
+} as Record<Locale, string>;
+---
+<BaseLayout {title} {description} {canonical} {alts} {locale}>
+  <div class="notes-page">
+    <div class="wrap">
+      <NotesHeader {locale} {langHrefs} />
+    </div>
+
+    <main class="wrap notes-main">
+      {props.kind === 'list'
+        ? <NotesList {locale} notes={props.notes} />
+        : <NoteArticle {locale} note={props.note} />}
+    </main>
+
+    <Colophon email={ui.email} colophon={ui.colophon} />
+  </div>
+</BaseLayout>

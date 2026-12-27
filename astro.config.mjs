@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import { remarkNotesCheck, rehypeNotes } from './src/lib/notes-markdown.ts';
 
 // Static output. Deployed on Netlify (Namecheap DNS -> Netlify).
 export default defineConfig({
@@ -18,6 +19,16 @@ export default defineConfig({
     inlineStylesheets: 'always',
   },
   compressHTML: true,
+  // Markdown is used only by the Notes articles (ADR 0003). Code is highlighted
+  // at build time; the css-variables theme writes var(--astro-code-*) instead of
+  // colours, and global.css maps those to tokens.css. Our plugins touch only
+  // files in src/content/notes/ — see src/lib/notes-markdown.ts.
+  // image.layout stays unset: a global layout would also restyle the portrait.
+  markdown: {
+    shikiConfig: { theme: 'css-variables' },
+    remarkPlugins: [remarkNotesCheck],
+    rehypePlugins: [rehypeNotes],
+  },
   integrations: [
     sitemap({
       // Language pairs are declared so the sitemap carries hreflang alternates,

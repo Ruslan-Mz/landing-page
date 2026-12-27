@@ -144,6 +144,55 @@
      no bold. The short rule is the engineering accent, 1px like every other. */
   .avail { display: flex; align-items: center; gap: 14px; font-size: 17px; line-height: 1.4; color: var(--ink); }
   .avail::before { content: ''; flex: 0 0 32px; height: 1px; background: var(--ember); }
+
+  /* ---- Notes section shell (ADR 0003; sizes from docs/notes-design.md) ---- */
+  /* The design gives sizes as "A–B": A on a 360px screen, B at 1280px.
+     --fluid is 0 at 360px and 1px at 1280px, so A–B is
+     clamp(A, A + (B − A) · fluid, B). */
+  .notes-page { --fluid: calc((100vw - 360px) / 920); }
+
+  /* Header: the name (→ research in this language), the languages, both faces.
+     The height is reserved and the languages sit right before a face group of
+     fixed width, so nothing moves when the language changes (rule 8). Every
+     link is about 44px tall to tap. */
+  .notes-top {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas: "name langs faces";
+    align-items: baseline;
+    column-gap: 18px;
+    padding-top: 15px;
+    min-height: 78px;
+  }
+  .notes-name {
+    grid-area: name; justify-self: start;
+    font-family: var(--display); font-weight: 500; font-size: 26px; line-height: 1.2;
+    padding-block: 6px; margin-left: var(--optical-display);
+  }
+  .notes-langs { grid-area: langs; display: flex; align-items: baseline; gap: 3px; font-family: var(--mono); font-size: 12px; letter-spacing: .1em; }
+  .notes-langs span { color: var(--line); }
+  .notes-langs a { padding: 13px 4px; line-height: 18px; color: var(--muted); transition: color .18s; }
+  .notes-langs a:hover { color: var(--ink-soft); }
+  .notes-langs a[aria-current="true"] { color: var(--ink); }
+  .notes-faces { grid-area: faces; display: flex; justify-content: flex-end; gap: 20px; min-width: 224px; }
+  .notes-face {
+    padding-block: 10px;
+    font-family: var(--body); font-size: 15.5px; font-weight: 700; line-height: 24px; color: var(--ink);
+    text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 6px;
+    text-decoration-color: color-mix(in oklab, var(--target) 60%, transparent);
+    transition: color .18s, text-decoration-color .18s;
+  }
+  .notes-face.to-research { --target: var(--teal); }
+  .notes-face.to-engineering { --target: var(--ember); }
+  .notes-face:hover { color: var(--target); text-decoration-color: var(--target); }
+
+  /* Margin of 210px, a 48px gap, a text column up to 660px: the same left
+     text edge for the list and the article. Margin and column share a baseline. */
+  .notes-main { padding-top: clamp(36px, calc(36px + 36 * var(--fluid)), 72px); }
+  .notes-grid { display: grid; grid-template-columns: 210px minmax(0, 660px); column-gap: 48px; align-items: baseline; }
+  .notes-field { grid-column: 1; font-family: var(--mono); font-size: 12.5px; line-height: 1.75; color: var(--muted); }
+  .notes-col { grid-column: 2; min-width: 0; }
+  .notes-draft { display: block; color: var(--ink); }
 }
 
 @layer sections {
@@ -164,6 +213,154 @@
   .facts .yr { font-family: var(--mono); font-size: 12.5px; color: var(--teal); letter-spacing: .03em; text-align: right; }
   .facts b { font-weight: 700; color: var(--ink); }
 
+  /* ---- Notes: the list ---- */
+  .notes-list-head { padding-bottom: clamp(28px, calc(28px + 16 * var(--fluid)), 44px); }
+  .notes-h1 {
+    font-weight: 400; font-size: clamp(33px, calc(33px + 17 * var(--fluid)), 50px);
+    line-height: 1.12; letter-spacing: -.015em; margin-left: var(--optical-lede);
+    overflow-wrap: anywhere;
+  }
+  .notes-sub {
+    font-style: italic; font-size: clamp(19px, calc(19px + 2 * var(--fluid)), 21px);
+    line-height: 1.45; color: var(--ink-soft); max-width: 32em; margin-top: 14px;
+  }
+  .notes-list { list-style: none; }
+  /* No rule under the last entry: the footer's rule closes the list. */
+  .notes-item { border-top: 1px solid var(--line); padding: 26px 0 30px; }
+  .notes-item-title {
+    font-weight: 700; font-size: clamp(21px, calc(21px + 3 * var(--fluid)), 24px);
+    line-height: 1.28; letter-spacing: -.005em; overflow-wrap: anywhere;
+  }
+  .notes-item-title a { transition: color .18s; }
+  .notes-item-title a:hover { color: var(--teal-deep); }
+  .notes-item-desc { font-size: 16.5px; line-height: 1.55; color: var(--ink-soft); margin-top: 8px; overflow-wrap: anywhere; }
+  .notes-item-tr { font-size: 15px; margin-top: 10px; }
+
+  /* ---- Notes: the article ---- */
+  .note-meta p { margin: 0; }
+  .note-back a { color: var(--ink); transition: color .18s; }
+  .note-back a:hover { color: var(--teal-deep); }
+  .note-head { margin-bottom: clamp(30px, calc(30px + 12 * var(--fluid)), 42px); }
+  .note-title {
+    font-weight: 400; font-size: clamp(30px, calc(30px + 13 * var(--fluid)), 43px);
+    line-height: 1.16; letter-spacing: -.015em; margin-left: var(--optical-lede);
+    text-wrap: balance; overflow-wrap: anywhere;
+  }
+  .note-desc {
+    font-style: italic; font-size: clamp(19px, calc(19px + 2 * var(--fluid)), 21px);
+    line-height: 1.45; color: var(--ink-soft); max-width: 32em; margin-top: 16px;
+  }
+  .note-end { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 52px; font-size: 15px; }
+  .note-all { margin-left: auto; }
+
+  .notes-item-tr a, .note-end a, .prose a {
+    color: var(--teal-deep);
+    text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+    transition: color .18s;
+  }
+  .notes-item-tr a:hover, .note-end a:hover, .prose a:hover { color: var(--teal); }
+
+  /* ---- Notes: article text ---- */
+  .prose {
+    font-size: clamp(17px, calc(17px + 1 * var(--fluid)), 18px); line-height: 1.66;
+    overflow-wrap: anywhere;
+    /* Shiki's css-variables theme, coloured from tokens.css */
+    --astro-code-foreground: var(--ink);
+    --astro-code-background: var(--paper-2);
+    --astro-code-token-keyword: var(--teal-deep);
+    --astro-code-token-string: var(--code-string);
+    --astro-code-token-string-expression: var(--code-string);
+    --astro-code-token-comment: var(--muted);
+    --astro-code-token-constant: var(--ink);
+    --astro-code-token-parameter: var(--ink);
+    --astro-code-token-function: var(--ink);
+    --astro-code-token-punctuation: var(--ink);
+    --astro-code-token-link: var(--ink);
+  }
+  .prose p { margin-bottom: 1.15em; }
+  /* English runs past 80 characters a line at full column width. */
+  .prose:lang(en) :is(p, li) { max-width: 34em; }
+
+  .prose h2 {
+    font-weight: 700; font-size: clamp(22px, calc(22px + 3 * var(--fluid)), 25px);
+    line-height: 1.25; letter-spacing: -.005em; margin: 2.1em 0 .6em;
+  }
+  .prose h3 { font-weight: 700; font-size: 1.1em; line-height: 1.35; margin: 1.7em 0 .45em; }
+  .prose h2 + h3 { margin-top: .8em; }
+  .prose :is(h4, h5, h6) { font-weight: 700; font-size: 1em; margin: 1.5em 0 .4em; }
+
+  .prose figure, .prose pre, .prose blockquote, .prose .table-scroll { margin-block: 28px; }
+
+  /* Lists: the marker is drawn by ::before as an inline block, so it sits on
+     the text's baseline whatever its face, and the negative indent hangs it in
+     the padding: every item's text starts on one line. "—" is 1.6em wide; the
+     number is set at .8em, so its 2em is the same 1.6em. A loose list wraps
+     each item in <p>, so there the marker goes on that paragraph. */
+  .prose ul, .prose ol { list-style: none; margin-bottom: 28px; }
+  .prose ol { counter-reset: note-item; }
+  .prose ol > li { counter-increment: note-item; }
+  .prose li { padding-left: 1.6em; text-indent: -1.6em; }
+  .prose li > * { text-indent: 0; }
+  .prose li + li { margin-top: .3em; }
+  .prose li > :last-child { margin-bottom: 0; }
+  .prose li > :is(ul, ol) { margin-top: .3em; }
+  .prose li::before, .prose li > p:first-child::before { display: inline-block; width: 1.6em; text-indent: 0; color: var(--muted); }
+  .prose ul > li::before, .prose ul > li > p:first-child::before { content: "—"; }
+  .prose ol > li::before, .prose ol > li > p:first-child::before {
+    content: counter(note-item) "."; font-family: var(--mono); font-size: .8em; width: 2em;
+  }
+  .prose li:has(> p:first-child)::before { content: none; }
+  .prose li > p:first-child { text-indent: -1.6em; }
+  .prose li.task-list-item { padding-left: 0; text-indent: 0; }
+  .prose li.task-list-item::before { content: none; }
+
+  .prose blockquote {
+    font-style: italic; font-size: 1.1em; color: var(--ink-soft);
+    margin-left: clamp(20px, calc(20px + 24 * var(--fluid)), 44px);
+  }
+
+  .prose code { font-family: var(--mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  .prose :not(pre) > code {
+    font-size: .86em; background: var(--paper-3); padding: .12em .35em; border-radius: 3px;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  /* 13px mono in a 660px column: 80 characters fit before it scrolls. */
+  .prose pre {
+    font-family: var(--mono); font-size: 13px; line-height: 1.7;
+    padding: 18px 16px; border: 1px solid var(--line);
+    overflow-x: auto; overflow-wrap: normal; tab-size: 4; scrollbar-width: thin;
+  }
+  .prose pre code { font-size: inherit; }
+
+  .prose .table-scroll { overflow-x: auto; scrollbar-width: thin; }
+  .prose table { width: 100%; border-collapse: collapse; font-size: 15.5px; line-height: 1.45; overflow-wrap: normal; }
+  .prose th, .prose td { padding: 9px 16px 9px 0; vertical-align: baseline; text-align: left; }
+  .prose th:last-child, .prose td:last-child { padding-right: 0; }
+  .prose th { font-family: var(--mono); font-size: 12.5px; font-weight: 400; letter-spacing: .03em; color: var(--muted); border-bottom: 1px solid var(--ink); }
+  .prose tbody tr + tr td { border-top: 1px solid var(--line); }
+  .prose :is(th, td)[align="right"], .prose :is(th, td).num { text-align: right; }
+  .prose :is(th, td)[align="center"] { text-align: center; }
+  .prose td.num { font-variant-numeric: tabular-nums; }
+
+  .prose pre:focus-visible, .prose .table-scroll:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  .prose img { max-width: 100%; height: auto; }
+  .prose figcaption { font-size: 15px; line-height: 1.5; color: var(--ink-soft); margin-top: 12px; }
+  .prose hr { border: 0; height: 1px; background: var(--line); margin-block: 40px; }
+
+  /* Footnote mark: small mono, tight to its word, with a larger tap area. */
+  .prose sup { font-family: var(--mono); font-size: .66em; line-height: 0; }
+  .prose a[data-footnote-ref] { text-decoration: none; padding: 8px 6px; margin: 0 -4px 0 -5px; }
+  /* The footnotes are a <section>: drop the global section padding below them
+     and the list margin, so the end links sit 52px under the last footnote, as
+     under the last paragraph of an article without footnotes. */
+  .prose .footnotes { margin-top: 48px; padding: 20px 0 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.6; }
+  .prose .footnotes > :last-child { margin-bottom: 0; }
+  .prose .data-footnote-backref { font-family: var(--mono); text-decoration: none; }
+
+  /* Last, to win over the margins above: the column starts and ends flush. */
+  .prose > :first-child { margin-top: 0; }
+  .prose > :last-child { margin-bottom: 0; }
 }
 
 @layer utils {
@@ -205,6 +402,31 @@
   @media (max-width: 480px) {
     body { font-size: 16px; }
     .links a { flex: 1 1 auto; justify-content: center; }
+  }
+
+  /* Notes: below 874px the margin moves above the text and takes the full width. */
+  @media (max-width: 873px) {
+    .notes-grid { grid-template-columns: minmax(0, 1fr); }
+    .notes-field, .notes-col { grid-column: 1; }
+    .notes-item .notes-field { margin-bottom: 4px; }
+    .note-meta { margin-bottom: 14px; }
+    /* A table wider than the column runs to the screen edge, so the cut shows
+       that it scrolls; the padding keeps a narrow table inside the column. */
+    .prose .table-scroll { margin-right: calc(-1 * var(--gutter)); padding-right: var(--gutter); }
+  }
+  /* Notes header on a phone: name and languages, the faces on a row below. */
+  @media (max-width: 600px) {
+    .notes-top { grid-template-columns: 1fr auto; grid-template-areas: "name langs" "faces faces"; min-height: 122px; }
+    .notes-faces { justify-content: flex-start; min-width: 0; }
+  }
+  @media (max-width: 560px) {
+    /* Titles too: a long word otherwise breaks mid-word with no hyphen. */
+    .prose :is(p, li), .note-title, .notes-item-title {
+      -webkit-hyphens: auto; hyphens: auto;
+      hyphenate-limit-chars: 8 3 3;
+    }
+    /* A hyphen inside an identifier reads as part of it: code only breaks. */
+    .prose code { -webkit-hyphens: none; hyphens: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
@@ -262,5 +484,26 @@
     .foot-notes { margin-top: 3mm; }
     footer { border-top: 1px solid #999; margin-top: 6mm; padding: 4mm 0 0; }
     .colophon, .foot-meta, .foot-langs { color: #333; }
+
+    /* Notes: the article alone. Navigation, the footer and the end links go;
+       the date stays. */
+    .notes-top, .notes-page footer, .note-back, .note-end { display: none !important; }
+    .notes-main { padding-top: 0; }
+    .notes-grid { display: block; }
+    .note-meta { margin-bottom: 3mm; }
+    .note-head { margin-bottom: 6mm; }
+    .note-title { font-size: 20pt; }
+    .note-desc { font-size: 12pt; }
+    .notes-h1 { font-size: 22pt; }
+    .notes-item { padding: 4mm 0; break-inside: avoid; }
+    .prose { font-size: 10.5pt; line-height: 1.5; }
+    .prose h2 { font-size: 13pt; }
+    .prose h2, .prose h3 { break-after: avoid; }
+    /* The print section rule above would put 6mm on both sides of the footnotes. */
+    .prose .footnotes { padding: 5mm 0 0; }
+    /* On paper nothing scrolls: long code lines wrap instead of being cut off. */
+    .prose pre { white-space: pre-wrap !important; overflow: visible !important; overflow-wrap: anywhere; }
+    .prose .table-scroll { overflow: visible; margin-right: 0; padding-right: 0; }
+    .prose pre, .prose figure, .prose tr { break-inside: avoid; }
   }
 }

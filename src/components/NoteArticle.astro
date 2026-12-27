@@ -1,0 +1,44 @@
+---
+// One article (docs/notes-design.md): the margin with the way back, dates and
+// tags; the title, description and text in the column; links at the end.
+import { render } from 'astro:content';
+import { NOTES_UI, type Locale } from '../lib/content';
+import { notesListPath } from '../lib/routes';
+import { formatNoteDate, isoDate, type Note } from '../lib/notes';
+import { typographRu } from '../lib/notes-markdown';
+
+interface Props { locale: Locale; note: Note }
+const { locale, note } = Astro.props;
+const { title, description, date, updated, tags, draft, habrUrl } = note.entry.data;
+const ui = NOTES_UI[locale];
+const text = (s: string) => (locale === 'ru' ? typographRu(s) : s);
+const { Content } = await render(note.entry);
+// A Russian original linked from an English page says so, in words and in hreflang.
+const habrInRussian = !!habrUrl && locale !== 'ru' && /^https:\/\/(www\.)?habr\.com\/ru\//.test(habrUrl);
+---
+<article class="notes-grid note">
+  <div class="notes-field note-meta">
+    <p class="note-back"><a href={notesListPath(locale)}>{ui.back}</a></p>
+    <p><time datetime={isoDate(date)}>{formatNoteDate(date, locale)}</time></p>
+    {updated && <p>{ui.updated} <time datetime={isoDate(updated)}>{formatNoteDate(updated, locale)}</time></p>}
+    {tags.length > 0 && <p>{tags.join(', ')}</p>}
+    {draft && <p class="notes-draft">{ui.draft}</p>}
+  </div>
+
+  <header class="notes-col note-head">
+    <h1 class="note-title">{text(title)}</h1>
+    <p class="note-desc">{text(description)}</p>
+  </header>
+
+  <div class="notes-col prose">
+    <Content />
+  </div>
+
+  {/* Not a <footer>: the global footer rule draws the page footer's rule and padding. */}
+  <div class="notes-col note-end">
+    {habrUrl && (habrInRussian
+      ? <a href={habrUrl} hreflang="ru">{ui.habrInRussian}</a>
+      : <a href={habrUrl}>{ui.habr}</a>)}
+    <a class="note-all" href={notesListPath(locale)}>{ui.all}</a>
+  </div>
+</article>

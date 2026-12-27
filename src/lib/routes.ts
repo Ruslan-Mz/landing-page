@@ -19,6 +19,43 @@ export function crossFor(face: Face, locale: Locale): { href: string; face: Face
   return { href: pathFor(other, locale), face: other };
 }
 
+export function otherLocale(locale: Locale): Locale {
+  return locale === 'en' ? 'ru' : 'en';
+}
+
+// ---- Notes (ADR 0003) ----------------------------------------
+// The section sits outside both faces: /notes/ and /notes/ru/, an article at
+// /notes/<slug>/ and /notes/ru/<slug>/. A slug is never 'ru' (src/lib/notes.ts
+// fails the build on it), so the two lists can't collide with an article.
+const NOTES_ROOT = '/notes/';
+
+export function notesListPath(locale: Locale): string {
+  return locale === 'en' ? NOTES_ROOT : `${NOTES_ROOT}ru/`;
+}
+
+export function notePath(locale: Locale, slug: string): string {
+  return `${notesListPath(locale)}${slug}/`;
+}
+
+// Where the language switch on a Notes page leads, so it never ends on a 404:
+// the translation of this article, else the list in that language, else the
+// research face in that language (a language with no articles has no list).
+export function notesSwitchPath(
+  target: Locale,
+  { translation, hasList }: { translation?: string; hasList: boolean },
+): string {
+  if (translation) return notePath(target, translation);
+  if (hasList) return notesListPath(target);
+  return pathFor('research', target);
+}
+
+// The rest parameter of src/pages/notes/[...path].astro for a Notes path:
+// '/notes/' → undefined, '/notes/ru/x/' → 'ru/x'.
+export function notesRouteParam(path: string): string | undefined {
+  if (!path.startsWith(NOTES_ROOT)) throw new Error(`Not a Notes path: ${path}`);
+  return path.slice(NOTES_ROOT.length).replace(/\/$/, '') || undefined;
+}
+
 // Absolute URL from a site-root path. The root keeps its slash: bare
 // 'https://mozhaev.pro' as a canonical would also be a redirect.
 export function abs(site: URL | undefined, p: string): string {

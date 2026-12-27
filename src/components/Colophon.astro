@@ -1,10 +1,9 @@
 ---
 import Chop from './Chop.astro';
-import { CONTACTS, type Face, type Locale } from '../lib/content';
 
-interface Props { face: Face; locale: Locale; colophon: string; languages?: string }
-const { face, locale, colophon, languages } = Astro.props;
-const email = CONTACTS[face][locale].email;
+// Shared by the face pages and the Notes section; each passes its own email.
+interface Props { email?: string; colophon: string; languages?: string }
+const { email, colophon, languages } = Astro.props;
 ---
 <div class="wrap">
   <footer>

@@ -147,6 +147,7 @@ sitemap entry and internal link is built from `pathFor()` / `abs()` with the sla
   aggregate `@fontsource` files (they carry `unicode-range`), stylesheet inlined into
   every page.
 - **Deploy**: one build, two hosts — see `.github/workflows/deploy.yml` and `DEPLOY-dual.md`.
+- **CI**: every pull request is built by `.github/workflows/ci.yml` (check `pr-build`, no secrets, no deploy).
 - **Notes** ([ADR 0003](docs/adr/0003-notes-section-markdown-collection.md)): articles are
   `src/content/notes/<lang>/<slug>.md`, outside both faces. One route,
   `src/pages/notes/[...path].astro`, builds the lists and articles of both languages; a

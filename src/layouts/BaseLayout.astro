@@ -2,6 +2,7 @@
 import { ClientRouter } from 'astro:transitions';
 import Seo from '../components/Seo.astro';
 import Schema from '../components/Schema.astro';
+import NoteSchema from '../components/NoteSchema.astro';
 import type { Face, Locale } from '../lib/content';
 
 // Self-hosted type: only the weights actually used. These aggregate files carry
@@ -28,15 +29,30 @@ interface Props {
   locale: Locale;
   ogImage?: string;
   noindex?: boolean;
+  // Notes pages only (see Seo.astro): a list is a 'website', an article an
+  // 'article' and carries its title and dates for BlogPosting structured data.
+  ogType?: 'website' | 'article';
+  article?: { headline: string; published: Date; modified?: Date };
+  feed?: { href: string; title: string };
 }
-const { face, title, description, canonical, alts, locale, ogImage, noindex } = Astro.props;
+const { face, title, description, canonical, alts, locale, ogImage, noindex, ogType, article, feed } = Astro.props;
+// BlogPosting.image is the link-preview picture: without it the default
+// research card would stand in for the article.
+if (article && !ogImage) throw new Error(`${canonical}: a Notes article needs its ogImage.`);
 ---
 <!doctype html>
 <html lang={locale}>
   <head>
-    <Seo {title} {description} {canonical} {alts} {locale} {ogImage} {noindex} />
+    <Seo
+      {title} {description} {canonical} {alts} {locale} {ogImage} {noindex}
+      {ogType} published={article?.published} modified={article?.modified} {feed}
+    />
     {/* The identity graph belongs on the face pages; a 404 is not one of them. */}
     {!noindex && face && <Schema {face} {locale} {canonical} />}
+    {/* A Notes article: BlogPosting. ogImage is always set with it (checked above). */}
+    {!noindex && article && ogImage && (
+      <NoteSchema {locale} {canonical} {description} {...article} image={ogImage} />
+    )}
     <ClientRouter />
   </head>
   <body>

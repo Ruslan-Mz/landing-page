@@ -1,0 +1,45 @@
+---
+// Structured data of a Notes article (schema.org/BlogPosting, ADR 0003).
+// The author is the Person that Schema.astro describes on the face pages,
+// joined by the same @id. That node is not on this page, so the author
+// carries its name and address too: an @id alone would point at nothing here.
+import type { Locale } from '../lib/content';
+import { abs, pathFor } from '../lib/routes';
+import { isoDate } from '../lib/notes';
+
+interface Props {
+  locale: Locale;
+  canonical: string;      // site-root path of the article
+  headline: string;
+  description: string;
+  published: Date;
+  modified?: Date;        // `updated`; without it the article was last changed when published
+  image: string;          // site-root path of the OG image
+}
+const { locale, canonical, headline, description, published, modified, image } = Astro.props;
+const site = Astro.site;
+const url = abs(site, canonical);
+
+const article = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline,
+  description,
+  inLanguage: locale,
+  datePublished: isoDate(published),
+  dateModified: isoDate(modified ?? published),
+  url,
+  mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+  image: abs(site, image),
+  author: {
+    '@type': 'Person',
+    '@id': abs(site, '/') + '#person',
+    name: 'Ruslan Mozhaev',
+    url: abs(site, pathFor('research', locale)),
+  },
+};
+// The title and description are the author's text: a "</script>" in one must
+// not end the script element. \u003c is the same "<" to a JSON parser.
+const json = JSON.stringify(article).replace(/</g, '\\u003c');
+---
+<script type="application/ld+json" set:html={json} />

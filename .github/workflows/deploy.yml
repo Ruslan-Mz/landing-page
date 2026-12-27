@@ -78,21 +78,22 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.RU_S3_SECRET }}
           AWS_DEFAULT_REGION: ru-central1
         # The CLI guesses Content-Type from the extension, and on the runner it
-        # does not reliably know .woff2/.woff/.avif — they would go up as
+        # does not reliably know .woff2/.woff/.avif/.webp — they would go up as
         # application/octet-stream and the browser would refuse the fonts.
-        # So those get their own passes with the type set explicitly.
+        # So those get their own passes with the type set explicitly. WebP is
+        # what Astro makes of the images in Notes articles (ADR 0003).
         run: |
           imm="public, max-age=31536000, immutable"
           dst="s3://${{ secrets.RU_S3_BUCKET }}/_astro"
           ep="${{ secrets.RU_S3_ENDPOINT }}"
-          for pair in "woff2:font/woff2" "woff:font/woff" "avif:image/avif"; do
+          for pair in "woff2:font/woff2" "woff:font/woff" "avif:image/avif" "webp:image/webp"; do
             ext="${pair%%:*}"; type="${pair#*:}"
             aws s3 sync dist/_astro "$dst" --endpoint-url "$ep" \
               --exclude "*" --include "*.$ext" \
               --content-type "$type" --cache-control "$imm"
           done
           aws s3 sync dist/_astro "$dst" --endpoint-url "$ep" \
-            --exclude "*.woff2" --exclude "*.woff" --exclude "*.avif" \
+            --exclude "*.woff2" --exclude "*.woff" --exclude "*.avif" --exclude "*.webp" \
             --cache-control "$imm"
 
       - name: Upload pages and the rest

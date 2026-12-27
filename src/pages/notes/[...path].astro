@@ -9,7 +9,7 @@ import NotesList from '../../components/NotesList.astro';
 import NoteArticle from '../../components/NoteArticle.astro';
 import Colophon from '../../components/Colophon.astro';
 import { LOCALES, NOTES_UI, type Locale } from '../../lib/content';
-import { notePath, notesListPath, notesRouteParam, notesSwitchPath, otherLocale } from '../../lib/routes';
+import { notePath, notesFeedPath, notesListPath, notesRouteParam, notesSwitchPath, otherLocale } from '../../lib/routes';
 import { getNotes, type Note } from '../../lib/notes';
 
 type Props =
@@ -46,6 +46,8 @@ let description: string;
 // hreflang only for a real pair: an article and its translation, or the two lists.
 let alts: Record<Locale, string> | undefined;
 let translation: string | undefined;
+// An article's title and dates: og:type=article and BlogPosting.
+let article: { headline: string; published: Date; modified?: Date } | undefined;
 
 if (props.kind === 'list') {
   canonical = notesListPath(locale);
@@ -57,18 +59,28 @@ if (props.kind === 'list') {
   canonical = notePath(locale, slug);
   title = `${entry.data.title} — Ruslan Mozhaev`;
   description = entry.data.description;
+  article = { headline: entry.data.title, published: entry.data.date, modified: entry.data.updated };
   if (hasTranslation) {
     translation = slug;
     alts = { en: notePath('en', slug), ru: notePath('ru', slug) };
   }
 }
 
+// One card per language of the section: the name, the word Notes, the monogram.
+const ogImage = locale === 'ru' ? '/og/notes-ru.png' : '/og/notes.png';
+// This page exists, so its language has articles, and so a feed.
+const feedHref = notesFeedPath(locale);
+
 const langHrefs = {
   [locale]: canonical,
   [other]: notesSwitchPath(other, { translation, hasList: hasOtherList }),
 } as Record<Locale, string>;
 ---
-<BaseLayout {title} {description} {canonical} {alts} {locale}>
+<BaseLayout
+  {title} {description} {canonical} {alts} {locale} {ogImage} {article}
+  ogType={article ? 'article' : 'website'}
+  feed={{ href: feedHref, title: `${ui.title} — Ruslan Mozhaev` }}
+>
   <div class="notes-page">
     <div class="wrap">
       <NotesHeader {locale} {langHrefs} />
@@ -80,6 +92,6 @@ const langHrefs = {
         : <NoteArticle {locale} note={props.note} />}
     </main>
 
-    <Colophon email={ui.email} colophon={ui.colophon} />
+    <Colophon email={ui.email} colophon={ui.colophon} feed={{ href: feedHref, label: ui.rss }} />
   </div>
 </BaseLayout>

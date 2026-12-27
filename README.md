@@ -22,6 +22,8 @@ One person, two audiences. Researchers and clients need different first screens,
 
 Everything shares one layout (`src/components/FacePage.astro`) and one typed content source (`src/lib/content.ts`); every path comes from `pathFor()` in `src/lib/routes.ts`, so canonicals, `hreflang`, the sitemap and the language switch cannot drift apart. Contacts are set per face *and* language: Russian pages show a Russian Telegram account, English pages a Latvian one.
 
+Both faces lead into **Notes**, a section of articles that belongs to neither: each face shows the newest article in its language above the footer, and each language with articles has an RSS feed (`/notes/rss.xml`, `/notes/ru/rss.xml`). Until a language has an article, its faces stay exactly as they are.
+
 ## Built to load anywhere
 
 Part of the audience is in Russia, where some ISPs filter the IP ranges of Western hosting. The failure observed was partial, which is worse than total: the HTML arrived and the request for the stylesheet did not, leaving an unstyled page. The site is built around that:
@@ -80,6 +82,7 @@ yarn build    # → dist/
 | `src/lib/content.ts` | all text and contacts, two faces × two languages |
 | `src/lib/routes.ts` | every URL on the site |
 | `src/components/` | page parts; `FacePage.astro` assembles a face |
+| `src/pages/notes/[...lang]/rss.xml.ts` | the RSS feed of Notes, one per language that has articles |
 | `src/styles/` | design tokens and the global stylesheet, including print |
 | `astro.config.mjs` | trailing slashes, inlined CSS, sitemap with language pairs |
 | `.github/workflows/deploy.yml` | one build, two hosts |

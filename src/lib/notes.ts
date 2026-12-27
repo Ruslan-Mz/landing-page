@@ -21,8 +21,18 @@ export type NotesByLocale = Record<Locale, Note[]>;
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+// Every face page, every Notes page and each feed asks for the notes. A build
+// reads them once: the checks run once and report once. `astro dev` reads
+// them on every request, since the files change while it runs.
+let built: Promise<NotesByLocale> | undefined;
+
 /** Published notes per language, newest first. Throws on the first build with a broken file. */
-export async function getNotes(): Promise<NotesByLocale> {
+export function getNotes(): Promise<NotesByLocale> {
+  if (!import.meta.env.PROD) return readNotes();
+  return (built ??= readNotes());
+}
+
+async function readNotes(): Promise<NotesByLocale> {
   const entries = await getCollection('notes');
   const errors: string[] = [];
   const byLocale: NotesByLocale = { en: [], ru: [] };

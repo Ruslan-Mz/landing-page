@@ -135,6 +135,9 @@
   .foot-name { font-family: var(--display); font-size: 26px; font-weight: 500; margin-left: var(--optical-display); }
   .foot-meta { font-family: var(--mono); font-size: 12.5px; color: var(--muted); letter-spacing: .04em; line-height: 1.9; }
   .foot-meta a:hover { color: var(--teal); }
+  /* Notes footer: the RSS link under the email, with a larger tap area that
+     the negative margin keeps out of the line height. */
+  .foot-rss { display: inline-block; padding: 6px 12px 6px 0; margin: -6px 0; }
   .chop { color: var(--ink); width: auto; height: 46px; opacity: .9; }
   /* Footer metadata, same register as the colophon: practical notes about the
      person and the page, not claims. Languages belong here, not in the timeline. */
@@ -212,6 +215,21 @@
   .facts li:last-child { border-bottom: 1px solid var(--line); }
   .facts .yr { font-family: var(--mono); font-size: 12.5px; color: var(--teal); letter-spacing: .03em; text-align: right; }
   .facts b { font-weight: 700; color: var(--ink); }
+
+  /* ---- Faces: "Notes / latest" above the footer (docs/notes-design.md) ---- */
+  /* The date in the same 210px margin as the Notes pages, so the title starts
+     on their text edge; the link to the list on the right; one baseline. */
+  .latest-row { display: grid; grid-template-columns: 210px minmax(0, 1fr) auto; column-gap: 48px; align-items: baseline; }
+  .latest-date { font-family: var(--mono); font-size: 12.5px; line-height: 1.75; color: var(--muted); }
+  .latest-title { max-width: 660px; font-weight: 700; font-size: 20px; line-height: 1.3; letter-spacing: -.005em; overflow-wrap: anywhere; }
+  .latest-title a { transition: color .18s; }
+  .latest-title a:hover { color: var(--teal-deep); }
+  .latest-all {
+    font-size: 15px; white-space: nowrap; color: var(--teal-deep);
+    text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+    transition: color .18s;
+  }
+  .latest-all:hover { color: var(--teal); }
 
   /* ---- Notes: the list ---- */
   .notes-list-head { padding-bottom: clamp(28px, calc(28px + 16 * var(--fluid)), 44px); }
@@ -413,6 +431,10 @@
     /* A table wider than the column runs to the screen edge, so the cut shows
        that it scrolls; the padding keeps a narrow table inside the column. */
     .prose .table-scroll { margin-right: calc(-1 * var(--gutter)); padding-right: var(--gutter); }
+    /* Faces, "latest": the date takes its own row, or on a tablet the link
+       to the list would drop under it. */
+    .latest-row { grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; }
+    .latest-date { grid-column: 1 / -1; margin-bottom: 4px; }
   }
   /* Notes header on a phone: name and languages, the faces on a row below. */
   @media (max-width: 600px) {
@@ -425,8 +447,10 @@
       -webkit-hyphens: auto; hyphens: auto;
       hyphenate-limit-chars: 8 3 3;
     }
-    /* A hyphen inside an identifier reads as part of it: code only breaks. */
-    .prose code { -webkit-hyphens: none; hyphens: none; }
+    /* A hyphen inside an identifier reads as part of it: code only breaks.
+       So does one inside an address: https://example.com/ would read as
+       "ex-ample.com". Links still wrap: overflow-wrap is inherited. */
+    .prose code, .prose a { -webkit-hyphens: none; hyphens: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
@@ -484,6 +508,9 @@
     .foot-notes { margin-top: 3mm; }
     footer { border-top: 1px solid #999; margin-top: 6mm; padding: 4mm 0 0; }
     .colophon, .foot-meta, .foot-langs { color: #333; }
+    /* Faces: the latest note is a way into the site, not part of the CV. Its
+       rule is a .rule, already hidden above. */
+    .latest { display: none !important; }
 
     /* Notes: the article alone. Navigation, the footer and the end links go;
        the date stays. */

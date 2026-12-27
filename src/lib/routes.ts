@@ -37,6 +37,13 @@ export function notePath(locale: Locale, slug: string): string {
   return `${notesListPath(locale)}${slug}/`;
 }
 
+// The RSS feed of one language: /notes/rss.xml, /notes/ru/rss.xml. A file,
+// not a page, so no trailing slash: the build writes it under this name.
+// `astro dev` with trailingSlash: 'always' answers at /notes/rss.xml/ instead.
+export function notesFeedPath(locale: Locale): string {
+  return `${notesListPath(locale)}rss.xml`;
+}
+
 // Where the language switch on a Notes page leads, so it never ends on a 404:
 // the translation of this article, else the list in that language, else the
 // research face in that language (a language with no articles has no list).

@@ -5,7 +5,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { FACES, LOCALES, type Locale } from './content';
 import { LINKS_KEY, NOTES_DIR, PROBLEMS_KEY, type NoteLink } from './notes-markdown';
-import { notePath, notesListPath, pathFor } from './routes';
+import { notePath, notesFeedPath, notesListPath, pathFor } from './routes';
 
 export type NoteEntry = CollectionEntry<'notes'>;
 
@@ -102,18 +102,20 @@ async function readNotes(): Promise<NotesByLocale> {
 }
 
 // A link within the site must lead to a page this build makes: a face, a Notes
-// list or an article in the collection. Only here is the collection known: a
-// production build has no drafts in it, so a link to a draft fails there,
-// while `astro dev` shows the draft and lets the link pass.
+// list or an article in the collection, or to a feed it writes. Only here is
+// the collection known: a production build has no drafts in it, so a link to
+// a draft fails there, while `astro dev` shows the draft and lets the link pass.
 // notes-markdown.ts has already failed relative links, full addresses of the
-// site and paths without the trailing slash.
+// site and paths without the trailing slash (or a feed with one).
 function checkLinks(linksFrom: Array<{ file: string; links: NoteLink[] }>, byLocale: NotesByLocale): string[] {
   const faces = FACES.flatMap((face) => LOCALES.map((locale) => pathFor(face, locale)));
   const lists = new Set(LOCALES.map(notesListPath));
+  const feeds = new Set(LOCALES.map(notesFeedPath));
   const pages = new Set(faces);
   for (const locale of LOCALES) {
     if (!byLocale[locale].length) continue;
     pages.add(notesListPath(locale));
+    pages.add(notesFeedPath(locale));
     for (const note of byLocale[locale]) pages.add(notePath(locale, note.slug));
   }
 
@@ -121,12 +123,16 @@ function checkLinks(linksFrom: Array<{ file: string; links: NoteLink[] }>, byLoc
   for (const { file, links } of linksFrom) {
     for (const { url, path, where } of links) {
       if (pages.has(path)) continue;
-      const why = lists.has(path)
-        ? 'that list exists only once an article in its language is published'
-        : path.startsWith(notesListPath('en'))
-          ? 'no published article has this address. Check the language folder and the slug; ' +
-            'a draft is not published, so link to it once it is'
-          : `this is not a page of the site. Link to a face (${faces.join(', ')}), a Notes list or a published article`;
+      let why: string;
+      if (lists.has(path)) why = 'that list exists only once an article in its language is published';
+      else if (feeds.has(path))
+        why = 'that RSS feed is written only for a language with a published article, and this language has none';
+      else if (path.startsWith(notesListPath('en')))
+        why =
+          'no published article has this address. Check the language folder and the slug; ' +
+          'a draft is not published, so link to it once it is';
+      else
+        why = `this is not a page of the site. Link to a face (${faces.join(', ')}), a Notes list, an RSS feed or a published article`;
       errors.push(`${file}: ${where}: link "${url}" leads to no page: ${why}.`);
     }
   }

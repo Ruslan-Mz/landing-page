@@ -8,8 +8,8 @@
 // fail the build. remarkNotesCheck leaves what it finds in the entry's
 // rendered frontmatter instead, and src/lib/notes.ts fails the build on it.
 import { readFileSync } from 'node:fs';
-import { NOTES_UI, type Locale } from './content';
-import { notesListPath } from './routes';
+import { LOCALES, NOTES_UI, type Locale } from './content';
+import { notesFeedPath, notesListPath } from './routes';
 
 export const NOTES_DIR = 'src/content/notes';
 // Every .md file at any depth, so one in the wrong place (a subfolder, the
@@ -80,6 +80,16 @@ function withSlash(url: string): string {
   return url.replace(/^([^?#]*?)\/?(?=[?#]|$)/, '$1/');
 }
 
+// The RSS feeds are files: the only addresses an article may link to without
+// a trailing slash (CLAUDE.md, rule 5).
+const FEEDS = new Set(LOCALES.map(notesFeedPath));
+
+// The feed path a path means, with or without a slash after it.
+function feedOf(path: string): string | undefined {
+  const bare = path.replace(/\/$/, '');
+  return FEEDS.has(bare) ? bare : undefined;
+}
+
 /**
  * Collects what an article may not contain:
  * - raw HTML, comments included (CLAUDE.md, rule 7);
@@ -88,8 +98,10 @@ function withSlash(url: string): string {
  *   (rule 6 for another domain; a path from the site root is never one);
  * - a link that is not http(s), mailto or an #anchor, and a link within the
  *   site written as a relative path, as a full https://mozhaev.pro/ address
- *   or without its trailing slash (rule 5). Links within the site that pass
- *   go to LINKS_KEY, and src/lib/notes.ts checks that each leads to a page.
+ *   or without its trailing slash (rule 5). An RSS feed is the exception: a
+ *   file, written without the slash and failed with one. Links within the
+ *   site that pass go to LINKS_KEY, and src/lib/notes.ts checks that each
+ *   leads to a page or a feed.
  * Code blocks and inline code are separate node types, and an autolink like
  * <https://…> is a link node, so examples in code and autolinks are not raw HTML.
  */
@@ -197,16 +209,22 @@ function checkLink(raw: string, example: string): string | Omit<NoteLink, 'where
       site = undefined;
     }
     if (site && SITE_HOST.test(site.hostname)) {
-      return (
-        `link "${clip(raw)}" is a full address of this site: write the path, ` +
-        `"${withSlash(site.pathname)}${site.search}${site.hash}".`
-      );
+      const path = feedOf(site.pathname) ?? withSlash(site.pathname);
+      return `link "${clip(raw)}" is a full address of this site: write the path, "${path}${site.search}${site.hash}".`;
     }
     return s === '//' ? `link "${clip(raw)}" has no scheme: write it, https://.` : undefined;
   }
   if (s) return `link "${clip(raw)}" is not allowed. Use https://, mailto:, a path from the site root or an #anchor.`;
   if (url.startsWith('/')) {
     const path = url.replace(/[?#].*$/s, '');
+    const feed = feedOf(path);
+    if (feed && path !== feed) {
+      return (
+        `link "${clip(raw)}" is an RSS feed with a slash at the end. A feed is a file, and its address has ` +
+        `none: write "${feed}" (CLAUDE.md, rule 5).`
+      );
+    }
+    if (feed) return { url: raw, path };
     if (!path.endsWith('/')) {
       return (
         `link "${clip(raw)}" has no slash at the end of its path: write "${withSlash(url)}". ` +

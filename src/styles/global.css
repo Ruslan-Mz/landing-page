@@ -440,10 +440,14 @@
   @media (max-width: 600px) {
     .notes-top { grid-template-columns: 1fr auto; grid-template-areas: "name langs" "faces faces"; min-height: 122px; }
     .notes-faces { justify-content: flex-start; min-width: 0; }
+    /* Faces, "latest" on a phone: one column, so the title takes the full
+       width; the link to the list goes under it, on the left. */
+    .latest-row { grid-template-columns: minmax(0, 1fr); }
+    .latest-all { justify-self: start; margin-top: 14px; }
   }
   @media (max-width: 560px) {
     /* Titles too: a long word otherwise breaks mid-word with no hyphen. */
-    .prose :is(p, li), .note-title, .notes-item-title {
+    .prose :is(p, li), .note-title, .notes-item-title, .latest-title {
       -webkit-hyphens: auto; hyphens: auto;
       hyphenate-limit-chars: 8 3 3;
     }

@@ -22,12 +22,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
+      # Node 25 and newer ship without corepack.
+      - run: npm install --global --ignore-scripts corepack@0.36.0
       # Yarn 4, pinned by the packageManager field in package.json.
       - run: corepack enable
       - run: yarn install --immutable

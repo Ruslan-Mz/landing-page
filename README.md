@@ -66,10 +66,11 @@ The setup is adapted from a private project.
 
 ## Running locally
 
-Yarn 4, pinned through `packageManager`; Node 22, pinned in `.nvmrc` — run `nvm use` first. Node 25 and newer ship without corepack, so `corepack yarn build` fails there.
+Yarn 4, pinned through `packageManager`; Node 26, pinned in `.nvmrc` — run `nvm use` first. Node 25 and newer ship without corepack, so install it once; nvm keeps global packages separately for each Node version.
 
 ```bash
 nvm use
+npm install -g --ignore-scripts corepack@0.36.0   # once
 corepack enable
 yarn install
 yarn dev      # http://localhost:4321

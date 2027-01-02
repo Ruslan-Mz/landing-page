@@ -28,10 +28,14 @@
 ## Запуск
 
 Пакетный менеджер — **Yarn 4**, версия закреплена полем `packageManager`
-в `package.json`; `corepack enable` поставит именно её. Требуется Node 22+
-(Node 20 вышел из поддержки в апреле 2026-го).
+в `package.json`; `corepack enable` поставит именно её. Требуется Node 26, версия
+записана в `.nvmrc` — её включает `nvm use`. В Node 25 и новее corepack не входит,
+поэтому он ставится один раз отдельно; глобальные пакеты у nvm свои для каждой
+версии Node.
 
 ```bash
+nvm use
+npm install -g --ignore-scripts corepack@0.36.0   # один раз
 corepack enable
 yarn install
 yarn dev      # http://localhost:4321

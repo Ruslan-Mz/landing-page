@@ -2,8 +2,7 @@
   command = "yarn build"
   publish = "dist"
 
-[build.environment]
-  NODE_VERSION = "22"
+# The Node version is set only in .nvmrc, which Netlify reads; no NODE_VERSION here.
 
 # Long-cache immutable hashed assets Astro emits under /_astro/
 [[headers]]

@@ -27,7 +27,7 @@
 
 - IP-адреса Netlify фильтруются частью российских провайдеров: HTML доходил, запрос за `/_astro/*.css` обрывался — страница без стилей. Отсюда `inlineStylesheets: 'always'`, но это лечит симптом, а не доступность хостинга.
 - Первая версия workflow отменяла запущенный деплой (`cancel-in-progress: true`) — между `s3 sync` это оставляло российский хостинг наполовину обновлённым.
-- `setup-node` с yarn 4 через `packageManager`: нужны `corepack enable` и `yarn install --immutable`, глобальный yarn 1 с раннера падает.
+- `setup-node` с yarn 4 через `packageManager`: нужны `corepack enable` и `yarn install --immutable`, глобальный yarn 1 с раннера падает. В Node 25 и новее corepack не входит, поэтому он ставится отдельным шагом до `corepack enable`.
 - У владельца `node_modules` собраны под macOS: сборка в его папке из Linux-окружения падает на нативном модуле rollup — не повод «чинить» зависимости в репозитории.
 - У workflow не было блока `permissions` — `GITHUB_TOKEN` получал права по умолчанию; с 13.10.2026 стоит `contents: read`. Новый job, которому нужно больше, — находка, если это не обосновано.
 - Открыто: нет `.env.example`, а workflow ждёт девять секретов — их список есть только в `DEPLOY-dual.md`.
